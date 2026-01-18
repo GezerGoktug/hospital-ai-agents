@@ -1,6 +1,8 @@
 import "dotenv/config";
 import express, { Request, Response } from "express"
 import cors from "cors";
+import mainRouter from "./routes";
+
 const app = express();
 
 app.use(cors({
@@ -8,6 +10,8 @@ app.use(cors({
     methods: ["GET", "POST", "PUT", "DELETE"],
     origin: process.env.CLIENT_URL
 }))
+
+app.use("/api", mainRouter);
 
 app.get("/health", (req: Request, res: Response) => {
     console.log("Server successfully running");
