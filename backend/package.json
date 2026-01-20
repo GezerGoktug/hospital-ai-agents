@@ -19,11 +19,14 @@
     "typescript": "^5.9.3"
   },
   "dependencies": {
+    "@langchain/classic": "^1.0.9",
     "@langchain/community": "^1.1.4",
     "@langchain/core": "^1.1.15",
+    "@langchain/google-gauth": "^2.1.10",
     "@langchain/google-genai": "^2.1.10",
     "@langchain/langgraph": "^1.1.0",
     "@langchain/mongodb": "^1.1.0",
+    "@langchain/textsplitters": "^1.0.1",
     "@types/cookie-parser": "^1.4.10",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
@@ -34,10 +37,11 @@
     "express": "^5.2.1",
     "express-async-handler": "^1.2.0",
     "faiss-node": "^0.5.1",
+    "hnswlib-node": "^3.0.0",
     "langchain": "^1.2.10",
     "mongodb": "^7.0.0",
     "mongoose": "^9.1.4",
-    "pdf-parser": "^1.0.5",
+    "pdf-parse": "1.1.1",
     "zod": "^4.3.5"
   }
 }

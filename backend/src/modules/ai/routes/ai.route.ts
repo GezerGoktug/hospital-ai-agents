@@ -4,7 +4,7 @@ import { sendMessageChatbot } from "../controllers/ai.controller";
 
 const router = express.Router();
 
-router.get("/send", asyncHandler(sendMessageChatbot));
+router.post("/send", asyncHandler(sendMessageChatbot));
 
 export default router;
 
