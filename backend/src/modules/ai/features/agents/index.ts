@@ -28,7 +28,7 @@ export interface IAgentState {
             email: string,
             phoneNumber: string,
             appointmentDate: string,
-            appointmentDoctor: string   
+            appointmentDoctor: string
         }
     }
 }
@@ -46,29 +46,54 @@ class Workflow {
     constructor() {
         this.GraphState = Annotation.Root({
             messages: Annotation<BaseMessage[]>({
-                reducer: (left: BaseMessage[], right: BaseMessage | BaseMessage[]) => {
-                    if (Array.isArray(right)) {
-                        const arr = left.concat(right);
-                        if (arr.length > this.MAX_HISTORY) {
-                            return arr.slice(-this.MAX_HISTORY);
+                reducer: (left:BaseMessage[], right:BaseMessage | BaseMessage[]) => {
+                    const rightArr = Array.isArray(right) ? right : [right];
+                    if(rightArr.length === 0){
+                        return left;
+                    }
+
+                    const merged = [...left, ...rightArr];
+
+                    if (merged.length <= this.MAX_HISTORY) return merged;
+
+                    const result: BaseMessage[] = [];
+                    let i = merged.length - 1;
+
+                    while (i >= 0 && result.length < this.MAX_HISTORY) {
+                        const msg = merged[i];
+
+                        if (msg._getType() === "tool") {
+                            const group: BaseMessage[] = [];
+
+                            while (i >= 0 && merged[i]._getType() === "tool") {
+                                group.unshift(merged[i]);
+                                i--;
+                            }
+
+                            if (i >= 0 && merged[i]._getType() === "ai") {
+                                group.unshift(merged[i]);
+                                i--;
+                            }
+
+                            result.unshift(...group);
+
+                        } else {
+                            result.unshift(msg);
+                            i--;
                         }
-                        return arr;
                     }
-                    const arr = left.concat(right);
-                    if (arr.length > this.MAX_HISTORY) {
-                        return arr.slice(-this.MAX_HISTORY);
-                    }
-                    return arr;
+
+                    return result;
                 },
                 default: () => []
             }),
             userIntent: Annotation<IntentType>({
-                reducer: (left: IntentType, right: IntentType) => {
+                reducer: (_left: IntentType, right: IntentType) => {
                     return right;
                 },
             }),
             promptDepartmentCategory: Annotation<DepartmentType>({
-                reducer: (left: DepartmentType, right: DepartmentType) => {
+                reducer: (_left: DepartmentType, right: DepartmentType) => {
                     return right;
                 },
             })
@@ -166,7 +191,7 @@ class HospitalSupporterAgent {
 
         const parsedData = JSON.parse(content);
 
-        return { message: parsedData.message }
+        return { message: parsedData.message, threadId }
     }
 
 
