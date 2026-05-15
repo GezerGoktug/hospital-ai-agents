@@ -47,10 +47,10 @@ class MainRouterAgent {
 
         const formattedPrompt = await prompt.formatMessages({ messages: state.messages })
 
-        const result = await MainRouterAgent.model.invoke(formattedPrompt);        
+        const result = await MainRouterAgent.model.invoke(formattedPrompt);
 
         let content = (result?.content ?? "").toString();
-
+        
         content = content.replace(/```json\s*/g, "").replace(/```\s*/g, "");
 
         const parsedData = JSON.parse(content);

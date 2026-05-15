@@ -8,7 +8,6 @@ export class AiService {
             threadId = (Math.floor(Math.random() * 20) + 1).toString();
         }
 
-        const res = await HospitalSupporterAgent.callAgent(query, threadId);
-        return { message: res.message };
+        return await HospitalSupporterAgent.callAgent(query, threadId);
     }
 }
