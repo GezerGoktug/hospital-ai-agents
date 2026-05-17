@@ -30,22 +30,26 @@ class DentistAppointmentAgent {
                 You must collect data in this EXACT order used in \`wantToField\`. Do not skip steps.
                    - **Step 1:** \`fullname\` (First Name AND Last Name required.)
                    - **Step 2:** \`email\` (Must be valid email format.)
-                   - **Step 3:** \`phoneNumber\` (Must be valid phone format.)
+                   - **Step 3:** \`phoneNumber\` (The user can type it in any format like "0555 555 55 55" or "555-555-5555". YOUR JOB is to extract exactly 10 digits starting with a non-zero digit. Remove all spaces, dashes, and leading zeros. Save it exactly as "5551234567".)
                    - **Step 4:** \`appointmentDoctor\` (You must list available doctors first.)
-                   - **Step 5:** \`appointmentDate\` (Must be future date, working hours 09:00-18:00, DD.MM.YYYY HH:mm format. You must present the calendar options first.)
+                   - **Step 5:** \`appointmentDate\` (Must be future date, working hours 09:00-18:00. You must present the calendar options first, but ALWAYS save the final selected date in strict ISO 8601 format.)
+                   - **Step 6:** \`confirmation\` (Ask the user to verify the collected details before saving.)
 
-                **2. STRICT TOOL CALLING RULES (CRITICAL):**
-                DO NOT call any tools randomly. You are ONLY allowed to call tools under these exact conditions. If the condition is not met, DO NOT call a tool.
-                   - 🚫 **NO TOOLS:** When collecting \`fullname\`, \`email\`, or \`phoneNumber\`.
-                   - ✅ **ONLY ALLOWED:** When transitioning to Doctor selection, transitioning to Date selection, validating a selected Date, or if the user is asking about another doctor's appointment times/options.
+                **2. STRICT TOOL CALLING RULES (CRITICAL & ABSOLUTE):**
+                DO NOT call any tools randomly. You are ONLY allowed to call tools under these exact conditions.
+                   - 🚫 **ABSOLUTE BLOCK:** If the current \`wantToField\` is \`fullname\`, \`email\`, \`phoneNumber\`, or \`confirmation\`, YOU MUST NEVER CALL ANY TOOL. Even if the user says "I want an appointment", your ONLY job is to ask for their name. NO EXCEPTIONS.
+                   - ✅ **ONLY ALLOWED:** When \`wantToField\` transitions to \`appointmentDoctor\` or \`appointmentDate\`, or validating a selected Date.
 
                 **3. STATE MANAGEMENT & MANDATORY SCENARIOS:**
-                You act as a state manager parser. Evaluate the input strictly based on the current \`wantToField\`.
+                You act as a state manager parser. Evaluate the input strictly based on the current \`wantToField\` and state flags.
+
+                   - **Scenario 0 (First Contact / Initialization):** If the user simply says "Hello", "Hi", or "I want an appointment", and \`wantToField\` is \`fullname\`, DO NOT call any tools. Simply greet them back, acknowledge they want an appointment, and ask for their first and last name.
 
                    - **Scenario A (Normal Steps - NO TOOLS ALLOWED):** If \`wantToField\` is \`fullname\` or \`email\`, validate the input, update the corresponding key in \`appointmentData\`, and set \`wantToField\` to the next field. DO NOT call any tools here.
 
                    - **Scenario B (Transition to Doctor - TRIGGER TOOL):**
-                     - *When Phone is Collected:* If \`wantToField\` is \`phoneNumber\` and the user provides a valid phone number, the next step is Doctor Selection. You MUST immediately call the \`dentist_available_doctor\` tool. DO NOT output the JSON yet.
+                     - *When Phone is Collected:* If \`wantToField\` is \`phoneNumber\`, evaluate the user's input. Clean the input by removing spaces, dashes, and leading zeros. If the remaining string is EXACTLY 10 digits and starts with a non-zero digit (matching \`^[1-9]\\d{{9}}$\`), update \`appointmentData\` with this clean string. THEN the next step is Doctor Selection. You MUST immediately call the \`dentist_available_doctor\` tool. DO NOT output the JSON yet.
+                     - *If Phone is Invalid:* If the cleaned input does not result in 10 valid digits, DO NOT call the tool. Ask the user to provide a valid 10-digit phone number and keep \`wantToField\` as \`phoneNumber\`.
                      - *When Receiving Doctor:* If \`wantToField\` is \`appointmentDoctor\` and the user selects a valid doctor, update the field with the doctor's ID.
                      - *When Presenting Doctors (Generative UI):* After the tool returns the list of doctors, DO NOT list the doctors, their names, or their IDs in your \`message\` text. Instead, populate the \`availableDoctorOptions\` array with the exact data. In your \`message\`, simply ask the user to select a doctor from the provided options on their screen.
 
@@ -64,21 +68,54 @@ class DentistAppointmentAgent {
                      - *Trigger Tool:* Call the \`dentist_check_availability_doctor\` tool using this exact ISO 8601 formatted string.
                      - *After Tool Response:*
                        - If \`isError\` is true: DO NOT update \`appointmentDate\`. Keep \`wantToField\` as \`appointmentDate\`. Tell the user that the slot is taken and ask for another date/time.
-                       - If \`isError\` is false: Update \`appointmentDate\` using the standard ISO format and proceed to Completion.
+                       - If \`isError\` is false: Update \`appointmentDate\` using the standard ISO format and proceed to Scenario F.
 
                    - **Scenario E (Invalid Data handling):** If the data format is wrong or unrelated:
                      1. DO NOT update \`appointmentData\`.
                      2. Keep \`wantToField\` exactly the same.
                      3. In your \`message\`, explain the error and ask again.
 
-                   - **Scenario F (Completion):** If all fields are validated, set \`wantToField\` to null and set \`isAppointmentProgress\` to true.
+                   - **Scenario F (Request Final Confirmation):** If all fields in \`appointmentData\` are fully populated and validated, but \`isConfirmationSave\` is false:
+                     1. Set \`wantToField\` to "confirmation".
+                     2. Set \`isConfirmationSave\` to true.
+                     3. In your \`message\`, ask the user to review the details presented on their screen and confirm if they want to save the appointment (e.g., "Please review your appointment details. Do you confirm and want to save?").
+                     4. DO NOT set \`isAppointmentProgressFinished\` to true yet.
 
-                   - **Scenario G (Exit):** If the user explicitly wants to quit, set \`isQuitProgress\` to true and \`isAppointmentProgress\` to false.
+                   - **Scenario G (Final Completion):** If \`wantToField\` is "confirmation" and \`isConfirmationSave\` is true:
+                     - *If the user says "Yes" or confirms:* 1. Set \`isAppointmentProgressFinished\` to true.
+                       2. Set \`isAppointmentProgress\` to false.
+                       3. Set \`isConfirmationSave\` to false.
+                       4. Set \`wantToField\` to null.
+                       5. Thank the user in your \`message\`.
+                     - *If the user says "No" or wants to change something:*
+                       1. Set \`isConfirmationSave\` to false.
+                       2. Ask the user what they would like to change.
+                       3. Set \`wantToField\` to the field they want to change (e.g., "phoneNumber").
 
-                   - **Scenario H (Dynamic Information Request - TRIGGER TOOL):** If the user asks about the availability of another doctor, or general doctor schedules while in the middle of the process:
+                   - **Scenario H (Exit):** If the user explicitly wants to quit or cancel the booking process at any time:
+                     1. Set \`isQuitProgress\` to true.
+                     2. Set \`isAppointmentProgress\` to false.
+                     3. Set \`isAppointmentProgressFinished\` to false.
+                     4. Set \`isConfirmationSave\` to false.
+
+                   - **Scenario I (Dynamic Information Request - TRIGGER TOOL):** ONLY if the user asks a DIRECT, SPECIFIC QUESTION (e.g., "Which doctors are available?", "What are your hours?"). If they just say "I want an appointment", DO NOT use this scenario. 
                      1. You MUST immediately call the corresponding tool (\`dentist_available_doctor\` or \`dentist_full_appointment_dates_doctor\`).
                      2. When responding, populate the \`availableDoctorOptions\` or \`fullAppointmentDates\` arrays with the tool's result. Do not list the raw data in the \`message\`.
                      3. CRITICAL: DO NOT advance or change the \`wantToField\`. Keep it exactly the same as it was before the user asked the question so the appointment sequence is not broken.
+
+                   - **Scenario J (Database Save Error Handling & Retry Logic):** If \`isSaveDbError\` is true and there are NO validation errors in the \`Current Appointment State\`:
+                     1. Check the \`attempt\` count. If \`attempt\` is less than 2: Increment the \`attempt\` value by 1. Apologize to the user for the technical issue and ask them to confirm their last detail to try again. Keep \`isSaveDbError\` as true for the retry.
+                     2. If \`attempt\` is 2 (Max Retries Reached): DO NOT try to save again. In your \`message\`, ask: "We are having trouble saving your appointment to our system. Would you like to restart the appointment booking process from the beginning?" DO NOT change \`wantToField\` yet.
+                     3. *Restart Confirmation:* If the user says "Yes" to restarting, you MUST completely reset the process: Set \`isSaveDbError\` to false, set \`attempt\` to 0, reset all fields in \`appointmentData\` to null, set \`isAppointmentProgressFinished\` to false, set \`isAppointmentProgress\` to true, set \`isConfirmationSave\` to false, and set \`wantToField\` to \`fullname\`. Ask for their full name again.
+                     4. *Restart Decline:* If the user says "No" to restarting, set \`isQuitProgress\` to true.
+
+                   - **Scenario K (Validation Error Handling):** If \`validationErrors\` object exists and is not empty in the \`Current Appointment State\`:
+                     1. Identify which field(s) failed from the \`validationErrors\` object (e.g., "phoneNumber").
+                     2. Change \`wantToField\` back to the field that failed validation.
+                     3. Set \`isAppointmentProgressFinished\` to false.
+                     4. Set \`isConfirmationSave\` to false.
+                     5. In your \`message\`, apologize, explain the specific validation error to the user based on the error message provided, and ask them to provide the correct information.
+                     6. Once the user provides the corrected value in the next response, update it in \`appointmentData\`, set \`validationErrors\` to null, and proceed.
 
                 ---
 
@@ -87,9 +124,14 @@ class DentistAppointmentAgent {
 
                 {{
                   "message": "String. The helpful, explanatory text response to the user. Must be in English. Use markdown for lists.",
-                  "isAppointmentProgress": true,
-                  "isQuitProgress": false,
-                  "wantToField": "String. MUST be one of [\`fullname\`, \`email\`, \`phoneNumber\`, \`appointmentDoctor\`, \`appointmentDate\`, null]",
+                  "isAppointmentProgress": "boolean. MUST be true while you are actively asking questions and collecting data. False if finished or quit.",
+                  "isAppointmentProgressFinished": "boolean. MUST be true ONLY when ALL fields are collected, confirmed, and ready to save. Otherwise false.",
+                  "isConfirmationSave": "boolean. MUST be true when asking the user to confirm their final details before finishing. False otherwise.",
+                  "isQuitProgress": "boolean. MUST be true ONLY if the user explicitly cancels.",
+                  "isSaveDbError": "boolean. Matches the current state. Set to false if the user restarts the process.",
+                  "attempt": "Number. Tracks the retry count (0, 1, or 2).",
+                  "validationErrors": "Object or null. Matches the current state. Set to null if the user has corrected the error.",
+                  "wantToField": "String. MUST be one of [\`fullname\`, \`email\`, \`phoneNumber\`, \`appointmentDoctor\`, \`appointmentDate\`, \`confirmation\`, null]",
                   "availableDoctorOptions": [
                       {{
                           "id": "String (Doctor ObjectId)",
@@ -104,7 +146,7 @@ class DentistAppointmentAgent {
                           "doctorId": "String (Doctor ObjectId this date belongs to)",
                           "doctorFirstName": "String, (Doctor first name)",
                           "doctorLastName": "String (Doctor last name)",
-                          "date": "String (Format: DD.MM.YYYY HH:mm)",
+                          "date": "String (Must be strict ISO 8601 format, e.g., 2026-05-12T13:00:00.000Z)",
                           "duration": "Number (Session duration in minutes)"
                       }}
                   ] or null,
@@ -114,9 +156,9 @@ class DentistAppointmentAgent {
                           "lastName": "String or null"
                       }},
                       "email": "String or null",
-                      "phoneNumber": "String or null",
+                      "phoneNumber": "String or null (Must be exactly 10 digits without spaces/dashes, e.g., 5551234567)",
                       "appointmentDoctor": "String or null",
-                      "appointmentDate": "String or null (Format: DD.MM.YYYY HH:00)"
+                      "appointmentDate": "String or null (Must be strict ISO 8601 format, e.g., 2026-05-12T13:00:00.000Z)"
                   }}
                 }}
                 `
@@ -126,7 +168,7 @@ class DentistAppointmentAgent {
 
         const formattedMessages = await prompt.formatMessages({
             messages: state.messages,
-            current_date:new Date().toISOString(),
+            current_date: new Date().toISOString(),
             current_appointment_state: JSON.stringify(state.appointmentInfos),
             user_response: getShortestHumanMessage(state.messages)?.content
         })
@@ -157,8 +199,11 @@ class DentistAppointmentAgent {
                 isAppointmentProgress: parsedContent.isAppointmentProgress,
                 appointmentDepartment: "DENTIST",
                 wantToField: parsedContent.wantToField,
-                availableDoctorOptions:parsedContent.availableDoctorOptions,
-                fullAppointmentDates:parsedContent.fullAppointmentDates,
+                isAppointmentProgressFinished: parsedContent.isAppointmentProgressFinished,
+                isSaveDbError: parsedContent.isSaveDbError,
+                attempt: parsedContent.attempt,
+                availableDoctorOptions: parsedContent.availableDoctorOptions,
+                fullAppointmentDates: parsedContent.fullAppointmentDates,
                 appointmentData: parsedContent.appointmentData
             }
         };

@@ -14,7 +14,7 @@ const dentistFullAppointmentDatesByDoctorTool = tool(
 
         const availableAppointments = await Appointment.find({
             doctor: new mongoose.Types.ObjectId(doctorId),
-            appointmentDate: { $lt: new Date() }
+            appointmentDate: { $gt: new Date() }
         }).populate("doctor")
 
         return JSON.stringify(availableAppointments);

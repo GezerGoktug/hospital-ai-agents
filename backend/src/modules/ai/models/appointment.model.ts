@@ -5,6 +5,28 @@ const appointmentSchema = new mongoose.Schema({
         type: Date,
         required: true
     },
+    appointmentData: {
+        fullname: {
+            firstName: {
+                type: String,
+                required: true
+            },
+            lastName: {
+                type: String,
+                required: true
+            }
+        },
+        email: {
+            type: String,
+            required: true,
+            match: [/^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$/, "Invalid email"],
+        },
+        phoneNumber: {
+            type: String,
+            required: true,
+            match: [/^[0-9]{10}$/, "Phone number must be '999 999 99 99' format."],
+        }
+    },
     duration: {
         type: Number,
         required: true

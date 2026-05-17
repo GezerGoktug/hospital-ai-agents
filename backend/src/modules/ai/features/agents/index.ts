@@ -15,6 +15,7 @@ import dentistAvailableDateTool from "../tools/dentistAvaliableDate";
 import dentistAvailableDoctorsTool from "../tools/dentistAvailableDoctors";
 import dentistCheckAvailabilityAppointmentTool from "../tools/dentistCheckAvailabilityAppointment";
 import { parseAgentJSONContent } from "../../utils";
+import DentistAppointmentSaveDb from "./dentistAppointmentSaveDb";
 
 type DepartmentType = "EYE" | "DENTIST";
 type IntentType = "APPOINTMENT" | "GENERAL_INFO";
@@ -25,6 +26,7 @@ export interface IAgentState {
     userIntent?: IntentType,
     appointmentInfos?: {
         isAppointmentProgress: boolean,
+        isAppointmentProgressFinished: boolean
         appointmentDepartment: DepartmentType
         appointmentData: {
             fullname: {
@@ -171,9 +173,15 @@ class Workflow {
         const decision = lastMessage?.tool_calls?.length ? "dentistPdfTools" : END;
         return decision;
     }
+
+    private appointmentSaveDbShouldContinue(state: typeof this.GraphState.State) {
+        const decision = state.appointmentInfos?.isAppointmentProgressFinished ? "dentistAppointmentSaveDb" : END;
+        return decision;
+    }
+
     private appointmentToolShouldContinue(state: typeof this.GraphState.State) {
         const lastMessage = state.messages[state.messages.length - 1] as AIMessage;
-        const decision = lastMessage?.tool_calls?.length ? "dentistAppointmentTools" : END;
+        const decision = lastMessage?.tool_calls?.length ? "dentistAppointmentTools" : this.appointmentSaveDbShouldContinue(state);
         return decision;
     }
 
@@ -193,10 +201,12 @@ class Workflow {
             .addNode("dentistPdfTools", dentistBriefLookupToolNode)
             .addNode("dentistAppointmentAgent", DentistAppointmentAgent.callNode)
             .addNode("dentistAppointmentTools", dentistAppointmentToolNode)
+            .addNode("dentistAppointmentSaveDb", DentistAppointmentSaveDb.callNode)
             .addConditionalEdges("dentistPdfAgent", this.shouldContinue.bind(this))
             .addConditionalEdges("dentistAppointmentAgent", this.appointmentToolShouldContinue.bind(this))
             .addEdge("dentistPdfTools", "dentistPdfAgent")
             .addEdge("dentistAppointmentTools", "dentistAppointmentAgent")
+            .addEdge("dentistAppointmentSaveDb", END)
             .addConditionalEdges(START, this.routeFromStart.bind(this))
             .addConditionalEdges("mainRouter", this.handleDepartmentRouting.bind(this))
             .addEdge("eyeDepartmentRouter", END)

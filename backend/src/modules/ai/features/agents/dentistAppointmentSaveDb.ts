@@ -1,0 +1,69 @@
+import { IAgentState } from ".";
+import Appointment from "../../models/appointment.model";
+import Doctor from "../../models/doctor.model";
+import z, { ZodError } from "zod"
+
+const appointmentSchema = z.object({
+    appointmentDate: z.date(),
+    appointmentData: z.object({
+        email: z.string().email("Invalid email"),
+        phoneNumber: z.string().regex(/^[1-9]\d{9}$/, "Phone number must be '999 999 99 99' format."),
+        fullname: z.object({
+            firstName: z.string(),
+            lastName: z.string()
+        })
+
+    }),
+    doctor: z.string(),
+    department: z.enum(["Dentist", "Eye"], {
+        error: () => ({ message: "Please a select valid department" })
+    }),
+    duration: z.number()
+})
+
+class DentistAppointmentSaveDb {
+    public static async callNode(state: IAgentState) {
+        try {
+            const appointmentDoctor = await Doctor.findById(state.appointmentInfos?.appointmentData.appointmentDoctor).select("sessionDuration");
+
+            const validatedData = appointmentSchema.parse({
+                appointmentDate: new Date(state.appointmentInfos?.appointmentData.appointmentDate as string),
+                appointmentData: {
+                    email: state.appointmentInfos?.appointmentData.email,
+                    phoneNumber: state.appointmentInfos?.appointmentData.phoneNumber,
+                    fullname: state.appointmentInfos?.appointmentData.fullname
+                },
+                doctor: state.appointmentInfos?.appointmentData.appointmentDoctor,
+                department: "Dentist",
+                duration: Number(appointmentDoctor?.sessionDuration)
+            })
+
+            const appointment = new Appointment(validatedData)
+
+            await appointment.save();
+
+            return { ...state, isSaveDbError: false };
+        } catch (error) {
+            console.log("Appointment db save error ", error)
+
+            if (error instanceof ZodError) {
+                return {
+                    ...state,
+                    isSaveDbError: true,
+                    validationErrors: error.flatten().fieldErrors,
+                    message: "When your appointment save database, a validation error occurred. The appropriate data needs to be re-entered.",
+                };
+            }
+            return {
+                ...state,
+                isSaveDbError: true,
+                message: "When your appointment save database, a error occurred. Could you please repeat that?",
+            };
+        }
+
+
+
+    }
+}
+
+export default DentistAppointmentSaveDb;
