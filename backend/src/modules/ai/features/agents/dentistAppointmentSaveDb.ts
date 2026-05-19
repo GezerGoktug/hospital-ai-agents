@@ -42,22 +42,31 @@ class DentistAppointmentSaveDb {
 
             await appointment.save();
 
-            return { ...state, isSaveDbError: false };
+            return {
+                appointmentInfos: {
+                    ...state.appointmentInfos,
+                    isSaveDbError: false,
+                }
+            };
         } catch (error) {
             console.log("Appointment db save error ", error)
 
             if (error instanceof ZodError) {
                 return {
-                    ...state,
-                    isSaveDbError: true,
-                    validationErrors: error.flatten().fieldErrors,
                     message: "When your appointment save database, a validation error occurred. The appropriate data needs to be re-entered.",
+                    appointmentInfos: {
+                        ...state.appointmentInfos,
+                        isSaveDbError: true,
+                        validationErrors: error.flatten().fieldErrors,
+                    }
                 };
             }
             return {
-                ...state,
-                isSaveDbError: true,
                 message: "When your appointment save database, a error occurred. Could you please repeat that?",
+                appointmentInfos: {
+                    ...state.appointmentInfos,
+                    isSaveDbError: true,
+                }
             };
         }
 

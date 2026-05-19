@@ -38,6 +38,7 @@
     "express": "5.2.1",
     "express-async-handler": "1.2.0",
     "faiss-node": "0.5.1",
+    "googleapis": "^171.4.0",
     "hnswlib-node": "3.0.0",
     "langchain": "1.2.10",
     "mongodb": "7.0.0",

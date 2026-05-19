@@ -16,6 +16,7 @@ import dentistAvailableDoctorsTool from "../tools/dentistAvailableDoctors";
 import dentistCheckAvailabilityAppointmentTool from "../tools/dentistCheckAvailabilityAppointment";
 import { parseAgentJSONContent } from "../../utils";
 import DentistAppointmentSaveDb from "./dentistAppointmentSaveDb";
+import DentistSyncGoogleCalendar from "./dentistSyncGoogleCalendar";
 
 type DepartmentType = "EYE" | "DENTIST";
 type IntentType = "APPOINTMENT" | "GENERAL_INFO";
@@ -202,11 +203,13 @@ class Workflow {
             .addNode("dentistAppointmentAgent", DentistAppointmentAgent.callNode)
             .addNode("dentistAppointmentTools", dentistAppointmentToolNode)
             .addNode("dentistAppointmentSaveDb", DentistAppointmentSaveDb.callNode)
+            .addNode("dentistSyncGoogleCalendar", DentistSyncGoogleCalendar.callNode)
             .addConditionalEdges("dentistPdfAgent", this.shouldContinue.bind(this))
             .addConditionalEdges("dentistAppointmentAgent", this.appointmentToolShouldContinue.bind(this))
             .addEdge("dentistPdfTools", "dentistPdfAgent")
             .addEdge("dentistAppointmentTools", "dentistAppointmentAgent")
-            .addEdge("dentistAppointmentSaveDb", END)
+            .addEdge("dentistAppointmentSaveDb", "dentistSyncGoogleCalendar")
+            .addEdge("dentistSyncGoogleCalendar", END)
             .addConditionalEdges(START, this.routeFromStart.bind(this))
             .addConditionalEdges("mainRouter", this.handleDepartmentRouting.bind(this))
             .addEdge("eyeDepartmentRouter", END)

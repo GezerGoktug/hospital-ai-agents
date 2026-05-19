@@ -32,6 +32,12 @@ const doctorSchema = new mongoose.Schema({
     jobTitle: {
         type: String,
         required: true
+    },
+    metadata: {
+        refreshToken: {
+            type: String,
+            default: null
+        }
     }
 })
 
