@@ -1,14 +1,17 @@
 import { IAgentState } from ".";
 import Doctor from "../../models/doctor.model";
 import { sendEventAtGoogleCalendar } from "../../../../shared/integrations/google-calendar";
+import { Connection } from "../../../connectors/models/connection.model";
 
 class DentistSyncGoogleCalendar {
     public static async callNode(state: IAgentState) {
 
         const appointmentDate = state.appointmentInfos?.appointmentData.appointmentDate;
-        const appointmentDoctor = await Doctor.findById(state.appointmentInfos?.appointmentData.appointmentDoctor).select("email firstName lastName metadata");
+        const appointmentDoctor = await Doctor.findById(state.appointmentInfos?.appointmentData.appointmentDoctor).select("email firstName lastName");
 
-        if (!appointmentDoctor?.metadata?.refreshToken || !state.appointmentInfos || appointmentDate === undefined || !appointmentDoctor) {
+        const dentistDeparmentAccountToken = await Connection.findOne({ email: process.env.DENTIST_DEPARTMANT_EMAIL }).select("refreshToken")
+
+        if (!dentistDeparmentAccountToken?.refreshToken || !state.appointmentInfos || appointmentDate === undefined || !appointmentDoctor) {
             return {}
         }
 
@@ -33,7 +36,7 @@ class DentistSyncGoogleCalendar {
         try {
             await sendEventAtGoogleCalendar({
                 event,
-                oauth2Credentials: { refresh_token: appointmentDoctor.metadata.refreshToken }
+                oauth2Credentials: { refresh_token: dentistDeparmentAccountToken.refreshToken }
             })
         } catch (error) {
             console.error('API Hatası:', error);

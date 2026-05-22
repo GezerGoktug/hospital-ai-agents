@@ -9,20 +9,12 @@ interface IDentistCheckAvailabilityAppointmentToolToolInput {
 
 const dentistCheckAvailabilityAppointmentTool = tool(
     async (input) => {
-        console.log("check availablity tool");
-
         const { appointmentDate, appointmentDoctorId } = input as IDentistCheckAvailabilityAppointmentToolToolInput;
 
-        console.log(input);
-        
-
-            const isExistAppointment = await Appointment.findOne({
-                appointmentDate,
-                doctor: new mongoose.Types.ObjectId(appointmentDoctorId)
-            })
-
-        console.log("isExistAppointment => ", isExistAppointment);
-
+        const isExistAppointment = await Appointment.findOne({
+            appointmentDate,
+            doctor: new mongoose.Types.ObjectId(appointmentDoctorId)
+        })
 
         if (isExistAppointment) {
             return {
