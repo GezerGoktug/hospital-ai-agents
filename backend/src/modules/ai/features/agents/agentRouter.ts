@@ -2,16 +2,16 @@ import { Command, END } from "@langchain/langgraph";
 import { IAgentState } from ".";
 
 
-class DentistDepartmentRouterAgent {
+class AgentRouter {
     public static callNode(state: IAgentState) {        
         return new Command({
             goto: state.userIntent === "GENERAL_INFO"
-                ? "dentistPdfAgent"
+                ? "pdfAgent"
                 : state.userIntent === "APPOINTMENT"
-                    ? "dentistAppointmentAgent"
+                    ? "appointmentAgent"
                     : END
         });
     }
 }
 
-export default DentistDepartmentRouterAgent;
+export default AgentRouter;

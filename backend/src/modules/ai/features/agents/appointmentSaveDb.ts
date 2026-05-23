@@ -2,6 +2,7 @@ import { IAgentState } from ".";
 import Appointment from "../../models/appointment.model";
 import Doctor from "../../models/doctor.model";
 import z, { ZodError } from "zod"
+import { getDepartmentByInputDepartmentName } from "../../utils";
 
 const appointmentSchema = z.object({
     appointmentDate: z.date(),
@@ -21,7 +22,7 @@ const appointmentSchema = z.object({
     duration: z.number()
 })
 
-class DentistAppointmentSaveDb {
+class AppointmentSaveDb {
     public static async callNode(state: IAgentState) {
         try {
             const appointmentDoctor = await Doctor.findById(state.appointmentInfos?.appointmentData.appointmentDoctor).select("sessionDuration");
@@ -34,7 +35,7 @@ class DentistAppointmentSaveDb {
                     fullname: state.appointmentInfos?.appointmentData.fullname
                 },
                 doctor: state.appointmentInfos?.appointmentData.appointmentDoctor,
-                department: "Dentist",
+                department: getDepartmentByInputDepartmentName(state.appointmentInfos?.appointmentDepartment),
                 duration: Number(appointmentDoctor?.sessionDuration)
             })
 
@@ -75,4 +76,4 @@ class DentistAppointmentSaveDb {
     }
 }
 
-export default DentistAppointmentSaveDb;
+export default AppointmentSaveDb;

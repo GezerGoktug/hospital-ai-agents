@@ -5,18 +5,17 @@ import {
     HumanMessage,
 } from "@langchain/core/messages";
 import MainRouterAgent from "./mainRouter";
-import DentistDepartmentRouterAgent from "./dentistDepartmentRouter";
-import EyeDepartmentRouterAgent from "./eyeDepartmentRouter";
-import DentistDepartmentPdfAgent from "./dentistDepartmentPdfAgent";
-import { dentistBriefLookupTool } from "../tools/dentistBriefLookupTool";
+import briefLookupTool from "../tools/briefLookupTool";
 import { ToolNode } from "@langchain/langgraph/prebuilt";
-import DentistAppointmentAgent from "./dentistAppointmentAgent";
-import dentistAvailableDateTool from "../tools/dentistAvaliableDate";
-import dentistAvailableDoctorsTool from "../tools/dentistAvailableDoctors";
-import dentistCheckAvailabilityAppointmentTool from "../tools/dentistCheckAvailabilityAppointment";
+import fullAppointmentDatesByDoctorTool from "../tools/avaliableDate";
+import availableDoctorsTool from "../tools/availableDoctors";
+import checkAvailabilityAppointmentTool from "../tools/checkAvailabilityAppointment";
 import { parseAgentJSONContent } from "../../utils";
-import DentistAppointmentSaveDb from "./dentistAppointmentSaveDb";
-import DentistSyncGoogleCalendar from "./dentistSyncGoogleCalendar";
+import AgentRouter from "./agentRouter";
+import PdfAgent from "./pdfAgent";
+import AppointmentAgent from "./appointmentAgent";
+import AppointmentSaveDb from "./appointmentSaveDb";
+import SyncGoogleCalendar from "./syncGoogleCalendar";
 
 type DepartmentType = "EYE" | "DENTIST";
 type IntentType = "APPOINTMENT" | "GENERAL_INFO";
@@ -27,8 +26,10 @@ export interface IAgentState {
     userIntent?: IntentType,
     appointmentInfos?: {
         isAppointmentProgress: boolean,
-        isAppointmentProgressFinished: boolean
-        appointmentDepartment: DepartmentType
+        isAppointmentProgressFinished: boolean,
+        appointmentDepartment: DepartmentType,
+        wantToField: string | null,
+        isResetAppointmentState: boolean,
         appointmentData: {
             fullname: {
                 firstName: string,
@@ -42,17 +43,6 @@ export interface IAgentState {
     }
 }
 
-const getDepartmentAppointmentAgentName = (category: "EYE" | "DENTIST") => {
-    switch (category) {
-        case "EYE":
-            return "eyeAppointmentAgent";
-        case "DENTIST":
-            return "dentistAppointmentAgent";
-        default:
-            return END;
-    }
-}
-
 class Workflow {
     private workflow: any = null;
 
@@ -60,7 +50,7 @@ class Workflow {
         messages: BinaryOperatorAggregate<BaseMessage[], BaseMessage[]>;
         userIntent: BinaryOperatorAggregate<IntentType, IntentType>;
         promptDepartmentCategory: BinaryOperatorAggregate<DepartmentType, DepartmentType>;
-        appointmentInfos: BinaryOperatorAggregate<IAgentState["appointmentInfos"], IAgentState["appointmentInfos"]>;
+        appointmentInfos: BinaryOperatorAggregate<IAgentState["appointmentInfos"] | null, IAgentState["appointmentInfos"] | null>;
     }>;
     private readonly MAX_HISTORY = 15;
 
@@ -127,10 +117,17 @@ class Workflow {
                 },
                 default: () => []
             }),
-            appointmentInfos: Annotation<IAgentState["appointmentInfos"]>({
-                reducer: (_left: IAgentState["appointmentInfos"], right: IAgentState["appointmentInfos"]) => {
+            appointmentInfos: Annotation<IAgentState["appointmentInfos"] | null>({
+                reducer: (_left: IAgentState["appointmentInfos"] | null, right: IAgentState["appointmentInfos"] | null) => {
+
+                    console.log("right => ", right);
+
+                    if (right?.isResetAppointmentState) {
+                        return null;
+                    }
                     return right;
                 },
+                default: () => null
             }),
             userIntent: Annotation<IntentType>({
                 reducer: (_left: IntentType, right: IntentType) => {
@@ -145,25 +142,14 @@ class Workflow {
         })
     }
 
-    private handleDepartmentRouting(state: IAgentState) {
-        if (state.promptDepartmentCategory && state.userIntent) {
-            switch (state.promptDepartmentCategory) {
-                case "EYE":
-                    return "eyeAppointmentAgent";
-                case "DENTIST":
-                    return "dentistAppointmentAgent";
-                default:
-                    return END;
-            }
-        }
+    private redirectToAppointmentAgentIsHaveProgress(state: typeof this.GraphState.State) {
 
-        return END;
-    }
+        console.log("İLK STATE => ", state);
 
-    private routeFromStart(state: typeof this.GraphState.State) {
+
         if (state.appointmentInfos?.isAppointmentProgress) {
             if (state.appointmentInfos.appointmentDepartment) {
-                return getDepartmentAppointmentAgentName(state.appointmentInfos.appointmentDepartment)
+                return "appointmentAgent"
             }
         }
         return "mainRouter";
@@ -171,49 +157,46 @@ class Workflow {
 
     private shouldContinue(state: typeof this.GraphState.State) {
         const lastMessage = state.messages[state.messages.length - 1] as AIMessage;
-        const decision = lastMessage?.tool_calls?.length ? "dentistPdfTools" : END;
+        const decision = lastMessage?.tool_calls?.length ? "pdfTools" : END;
         return decision;
     }
 
     private appointmentSaveDbShouldContinue(state: typeof this.GraphState.State) {
-        const decision = state.appointmentInfos?.isAppointmentProgressFinished ? "dentistAppointmentSaveDb" : END;
+        const decision = state.appointmentInfos?.isAppointmentProgressFinished ? "appointmentSaveDb" : END;
         return decision;
     }
 
     private appointmentToolShouldContinue(state: typeof this.GraphState.State) {
         const lastMessage = state.messages[state.messages.length - 1] as AIMessage;
-        const decision = lastMessage?.tool_calls?.length ? "dentistAppointmentTools" : this.appointmentSaveDbShouldContinue(state);
+        const decision = lastMessage?.tool_calls?.length ? "appointmentTools" : this.appointmentSaveDbShouldContinue(state);
         return decision;
     }
 
     private initializeWorkflow() {
-        const dentistBriefLookupToolNode = new ToolNode<typeof this.GraphState.State>([dentistBriefLookupTool]);
-        const dentistAppointmentToolNode = new ToolNode<typeof this.GraphState.State>([
-            dentistAvailableDateTool,
-            dentistAvailableDoctorsTool,
-            dentistCheckAvailabilityAppointmentTool
+        const briefLookupToolNode = new ToolNode<typeof this.GraphState.State>([briefLookupTool]);
+        const appointmentToolNode = new ToolNode<typeof this.GraphState.State>([
+            fullAppointmentDatesByDoctorTool,
+            availableDoctorsTool,
+            checkAvailabilityAppointmentTool
         ]);
         const graphBuilder = new StateGraph(this.GraphState);
         this.workflow = graphBuilder
             .addNode("mainRouter", MainRouterAgent.callNode)
-            .addNode("dentistDepartmentRouter", DentistDepartmentRouterAgent.callNode)
-            .addNode("eyeDepartmentRouter", EyeDepartmentRouterAgent.callNode)
-            .addNode("dentistPdfAgent", DentistDepartmentPdfAgent.callNode)
-            .addNode("dentistPdfTools", dentistBriefLookupToolNode)
-            .addNode("dentistAppointmentAgent", DentistAppointmentAgent.callNode)
-            .addNode("dentistAppointmentTools", dentistAppointmentToolNode)
-            .addNode("dentistAppointmentSaveDb", DentistAppointmentSaveDb.callNode)
-            .addNode("dentistSyncGoogleCalendar", DentistSyncGoogleCalendar.callNode)
-            .addConditionalEdges("dentistPdfAgent", this.shouldContinue.bind(this))
-            .addConditionalEdges("dentistAppointmentAgent", this.appointmentToolShouldContinue.bind(this))
-            .addEdge("dentistPdfTools", "dentistPdfAgent")
-            .addEdge("dentistAppointmentTools", "dentistAppointmentAgent")
-            .addEdge("dentistAppointmentSaveDb", "dentistSyncGoogleCalendar")
-            .addEdge("dentistSyncGoogleCalendar", END)
-            .addConditionalEdges(START, this.routeFromStart.bind(this))
-            .addConditionalEdges("mainRouter", this.handleDepartmentRouting.bind(this))
-            .addEdge("eyeDepartmentRouter", END)
-            .addEdge("dentistDepartmentRouter", END);
+            .addNode("agentRouter", AgentRouter.callNode)
+            .addNode("pdfAgent", PdfAgent.callNode)
+            .addNode("pdfTools", briefLookupToolNode)
+            .addNode("appointmentAgent", AppointmentAgent.callNode)
+            .addNode("appointmentTools", appointmentToolNode)
+            .addNode("appointmentSaveDb", AppointmentSaveDb.callNode)
+            .addNode("syncGoogleCalendar", SyncGoogleCalendar.callNode)
+            .addEdge("pdfTools", "pdfAgent")
+            .addEdge("appointmentTools", "appointmentAgent")
+            .addEdge("appointmentSaveDb", "syncGoogleCalendar")
+            .addEdge("syncGoogleCalendar", END)
+            .addEdge("mainRouter", "agentRouter")
+            .addConditionalEdges("pdfAgent", this.shouldContinue.bind(this))
+            .addConditionalEdges("appointmentAgent", this.appointmentToolShouldContinue.bind(this))
+            .addConditionalEdges(START, this.redirectToAppointmentAgentIsHaveProgress.bind(this))
     }
 
     public getWorkflow() {
@@ -235,7 +218,7 @@ class HospitalSupporterAgent {
         messages: BinaryOperatorAggregate<BaseMessage[], BaseMessage[]>;
         userIntent: BinaryOperatorAggregate<IntentType, IntentType>;
         promptDepartmentCategory: BinaryOperatorAggregate<DepartmentType, DepartmentType>;
-        appointmentInfos: BinaryOperatorAggregate<IAgentState["appointmentInfos"], IAgentState["appointmentInfos"]>;
+        appointmentInfos: BinaryOperatorAggregate<IAgentState["appointmentInfos"] | null, IAgentState["appointmentInfos"] | null>;
     }>;;
     private static memorySaver = new MemorySaver();
 
@@ -272,16 +255,10 @@ class HospitalSupporterAgent {
             };
         }
 
+
         return {
             message: parsedData.message,
-            appointmentInfos: {
-                isAppointmentProgress: parsedData.isAppointmentProgress,
-                appointmentDepartment: "DENTIST",
-                wantToField: parsedData.wantToField,
-                availableDoctorOptions: parsedData.availableDoctorOptions,
-                fullAppointmentDates: parsedData.fullAppointmentDates,
-                appointmentData: parsedData.appointmentData
-            },
+            appointmentInfos: result.appointmentInfos,
             threadId
         }
     }

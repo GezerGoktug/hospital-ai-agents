@@ -4,6 +4,24 @@ export const getShortestHumanMessage = (messages: BaseMessage[]) => {
     return [...messages].reverse().find(msg => msg instanceof HumanMessage);
 }
 
+export const getDepartmentByInputDepartmentName = (department: "EYE" | "DENTIST" | undefined) => {
+    switch (department) {
+        case "EYE":
+            return "Eye";
+        case "DENTIST":
+            return "Dentist";
+    }
+}
+
+export const getDepartmentEmail = (department: "EYE" | "DENTIST" | undefined) => {
+    switch (department) {
+        case "EYE":
+            return process.env.EYE_DEPARTMENT_EMAIL;
+        case "DENTIST":
+            return process.env.DENTIST_DEPARTMENT_EMAIL;
+    }
+}
+
 export const makeContentString = (message: BaseMessage) => {
     if (typeof message.content === "string") {
         return message;
@@ -29,6 +47,9 @@ export const parseAgentJSONContent = (message: BaseMessage) => {
     const content = message.content;
     let rawText = "";
 
+    console.log("parse agent start => ", message.content);
+
+
     if (Array.isArray(content)) {
         rawText = content
             .filter((item) => item.type === "text")
@@ -46,6 +67,10 @@ export const parseAgentJSONContent = (message: BaseMessage) => {
         console.warn("AI boş bir mesaj döndü (content boş). İşlem iptal edildi.");
         return null;
     }
+
+    console.log("raw text => ", rawText);
+
+
 
     try {
         const content = rawText.replace(/```json\s*/g, "").replace(/```\s*/g, "");

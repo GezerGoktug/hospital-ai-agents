@@ -2,15 +2,15 @@ import { tool } from "langchain"
 import Appointment from "../../models/appointment.model";
 import mongoose from "mongoose";
 
-interface IDentistAvailableDateToolInput {
+interface IAvailableDateToolInput {
     doctorId: string
 }
 
-const dentistFullAppointmentDatesByDoctorTool = tool(
+const fullAppointmentDatesByDoctorTool = tool(
     async (input) => {
         console.log("doctor date tool");
 
-        const { doctorId } = input as IDentistAvailableDateToolInput;
+        const { doctorId } = input as IAvailableDateToolInput;
 
         const availableAppointments = await Appointment.find({
             doctor: new mongoose.Types.ObjectId(doctorId),
@@ -20,8 +20,8 @@ const dentistFullAppointmentDatesByDoctorTool = tool(
         return JSON.stringify(availableAppointments);
     },
     {
-        name: "dentist_full_appointment_dates_doctor",
-        description: "Get full dates of doctors for appointment at dentist department",
+        name: "full_appointment_dates_doctor",
+        description: "Get full dates of doctors for appointment",
         schema: {
             type: "object",
             properties: {
@@ -32,4 +32,4 @@ const dentistFullAppointmentDatesByDoctorTool = tool(
     }
 )
 
-export default dentistFullAppointmentDatesByDoctorTool;
+export default fullAppointmentDatesByDoctorTool;

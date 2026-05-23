@@ -2,14 +2,14 @@ import { tool } from "langchain"
 import Appointment from "../../models/appointment.model";
 import mongoose from "mongoose";
 
-interface IDentistCheckAvailabilityAppointmentToolToolInput {
+interface ICheckAvailabilityAppointmentToolToolInput {
     appointmentDate: Date,
     appointmentDoctorId: string,
 }
 
-const dentistCheckAvailabilityAppointmentTool = tool(
+const checkAvailabilityAppointmentTool = tool(
     async (input) => {
-        const { appointmentDate, appointmentDoctorId } = input as IDentistCheckAvailabilityAppointmentToolToolInput;
+        const { appointmentDate, appointmentDoctorId } = input as ICheckAvailabilityAppointmentToolToolInput;
 
         const isExistAppointment = await Appointment.findOne({
             appointmentDate,
@@ -30,7 +30,7 @@ const dentistCheckAvailabilityAppointmentTool = tool(
 
     },
     {
-        name: "dentist_check_availability_doctor",
+        name: "check_availability_doctor",
         description: "Check appointment date suitable for doctor time",
         schema: {
             type: "object",
@@ -47,4 +47,4 @@ const dentistCheckAvailabilityAppointmentTool = tool(
     }
 )
 
-export default dentistCheckAvailabilityAppointmentTool;
+export default checkAvailabilityAppointmentTool;
