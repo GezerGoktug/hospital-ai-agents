@@ -10,7 +10,7 @@ class DepartmentBriefLookupAgent {
         const prompt = ChatPromptTemplate.fromMessages([
             [
                 "system",
-                AGENT_PROMPTS.PDF_AGENT
+                AGENT_PROMPTS.DEPARTMENT_BRIEF_LOOKUP_AGENT
             ],
             new MessagesPlaceholder("messages")
         ])

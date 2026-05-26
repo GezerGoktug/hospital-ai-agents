@@ -1,9 +1,10 @@
 import { tool } from "langchain"
 import Doctor from "../../models/doctor.model";
 import { getDepartmentByInputDepartmentName } from "../../utils";
+import { DepartmentType } from "../../types";
 
 const availableDoctorsByDepartmentTool = tool(
-    async (input: { department: "EYE" | "DENTIST" }) => {
+    async (input: { department: DepartmentType }) => {
 
         const doctors = await Doctor
             .find({ department: getDepartmentByInputDepartmentName(input.department) })

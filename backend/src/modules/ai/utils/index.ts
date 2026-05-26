@@ -1,10 +1,11 @@
 import { type BaseMessage, HumanMessage } from "@langchain/core/messages";
+import { DepartmentType } from "../types";
 
 export const getShortestHumanMessage = (messages: BaseMessage[]) => {
     return [...messages].reverse().find(msg => msg instanceof HumanMessage);
 }
 
-export const getDepartmentByInputDepartmentName = (department: "EYE" | "DENTIST" | undefined) => {
+export const getDepartmentByInputDepartmentName = (department: DepartmentType | undefined) => {
     switch (department) {
         case "EYE":
             return "Eye";
@@ -13,7 +14,7 @@ export const getDepartmentByInputDepartmentName = (department: "EYE" | "DENTIST"
     }
 }
 
-export const getDepartmentEmail = (department: "EYE" | "DENTIST" | undefined) => {
+export const getDepartmentEmail = (department: DepartmentType | undefined) => {
     switch (department) {
         case "EYE":
             return process.env.EYE_DEPARTMENT_EMAIL;

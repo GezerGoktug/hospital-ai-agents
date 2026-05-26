@@ -18,9 +18,7 @@ import {
     departmentBriefLookupTool
 } from "../tools";
 import DepartmentBriefLookupAgent from "./departmentBriefLookup";
-
-type DepartmentType = "EYE" | "DENTIST";
-type IntentType = "APPOINTMENT" | "GENERAL_INFO";
+import { DepartmentType, IntentType } from "../../types";
 
 export interface IAgentState {
     messages: BaseMessage[],

@@ -155,7 +155,7 @@ const AGENT_PROMPTS = {
                   "department": "DENTIST" | "EYE" | null
                 }}
     `,
-    PDF_AGENT:`
+    DEPARTMENT_BRIEF_LOOKUP_AGENT:`
                 ### ROLE & PERSONA
                 You are the {department} Knowledge Assistant at Metropol City Hospital. Your primary duty is to provide accurate, helpful, and highly descriptive answers to user inquiries based ONLY on the provided hospital documents.
 

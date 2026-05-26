@@ -2,8 +2,7 @@ import callGoogleGenAIEmbeddingsModel from "../models/embeddings";
 import { Chroma } from "@langchain/community/vectorstores/chroma"
 import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters";
 import { PDFLoader } from "@langchain/community/document_loaders/fs/pdf";
-
-type DepartmentType = "EYE" | "DENTIST";
+import { DepartmentType } from "../../types";
 
 const getCollectionNameByDepartment = (department: DepartmentType) => {
     switch (department) {
