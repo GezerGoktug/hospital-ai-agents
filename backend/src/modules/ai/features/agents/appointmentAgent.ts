@@ -3,16 +3,49 @@ import callGoogleGenAIModel from "../models/llms";
 import { ChatPromptTemplate, MessagesPlaceholder } from "@langchain/core/prompts"
 import { getShortestHumanMessage, makeContentString, parseAgentJSONContent } from "../../utils";
 import { AGENT_PROMPTS } from "../prompts";
-import availableDoctorsTool from "../tools/availableDoctors";
-import checkAvailabilityAppointmentTool from "../tools/checkAvailabilityAppointment";
-import fullAppointmentDatesByDoctorTool from "../tools/avaliableDate";
+import { BaseMessage, AIMessage } from "@langchain/core/messages";
+import { appointmentDatesForDoctorTool, availableDoctorsByDepartmentTool, checkAvailabilityAppointmentTool } from "../tools";
+
+const sanitizeMessages = (messages: BaseMessage[]): BaseMessage[] => {
+    const editedMessages: BaseMessage[] = [];
+
+    for (const msg of messages) {
+        if (msg._getType() === "human" || msg._getType() === "tool") {
+            editedMessages.push(msg);
+            continue;
+        }
+
+        if (msg._getType() === "ai") {
+            const aiMsg = msg as AIMessage;
+
+            if (aiMsg.tool_calls && aiMsg.tool_calls.length > 0) {
+                editedMessages.push(aiMsg);
+                continue;
+            }
+
+            try {
+                const parsed = parseAgentJSONContent(aiMsg);
+
+                if (parsed && parsed.message) {
+                    editedMessages.push(new AIMessage({ content: parsed.message }));
+                }
+
+            } catch (error) {
+                if (typeof aiMsg.content === "string" && aiMsg.content.trim() !== "") {
+                    editedMessages.push(aiMsg);
+                }
+            }
+        }
+    }
+
+    return editedMessages;
+};
+
 
 class AppointmentAgent {
     private static model = callGoogleGenAIModel;
     public static async callNode(state: IAgentState) {
 
-        console.log("appointment agent => ");
-        
         const prompt = ChatPromptTemplate.fromMessages([
             [
                 "system",
@@ -22,14 +55,18 @@ class AppointmentAgent {
         ])
 
         const formattedMessages = await prompt.formatMessages({
-            messages: state.messages,
+            messages: sanitizeMessages(state.messages),
             current_date: new Date().toISOString(),
             current_appointment_state: JSON.stringify(state.appointmentInfos),
             department: state.appointmentInfos?.appointmentDepartment || state.promptDepartmentCategory,
             user_response: getShortestHumanMessage(state.messages)?.content
         })
 
-        const modelWithTools = AppointmentAgent.model.bindTools([availableDoctorsTool, checkAvailabilityAppointmentTool, fullAppointmentDatesByDoctorTool])
+        const modelWithTools = AppointmentAgent.model.bindTools([
+            availableDoctorsByDepartmentTool,
+            checkAvailabilityAppointmentTool,
+            appointmentDatesForDoctorTool
+        ])
 
         const result = await modelWithTools.invoke(formattedMessages);
 
@@ -39,49 +76,39 @@ class AppointmentAgent {
             };
         }
 
-        const safeAiMessage = makeContentString(result);
+        const editedAiMessage = makeContentString(result);
         const parsedContent = parseAgentJSONContent(result)
 
         if (!parsedContent) {
-            console.warn("Agent geçerli bir JSON dönmedi, state korunuyor.");
             return {
-                messages: [safeAiMessage]
+                messages: [editedAiMessage]
             };
         }
 
-        console.log("IS QUIT PROGRESS", parsedContent.isQuitProgress);
-
         if (parsedContent.isQuitProgress) {
             return {
-                messages: [safeAiMessage],
+                messages: [editedAiMessage],
                 appointmentInfos: {
-                    isAppointmentProgress: parsedContent.isAppointmentProgress,
-                    appointmentDepartment: state.promptDepartmentCategory,
+                    ...state.appointmentInfos,
                     isResetAppointmentState: true,
-                    wantToField: parsedContent.wantToField,
-                    isAppointmentProgressFinished: parsedContent.isAppointmentProgressFinished,
-                    isSaveDbError: parsedContent.isSaveDbError,
-                    attempt: parsedContent.attempt,
-                    availableDoctorOptions: parsedContent.availableDoctorOptions,
-                    fullAppointmentDates: parsedContent.fullAppointmentDates,
-                    appointmentData: parsedContent.appointmentData
                 }
             }
         }
 
         return {
-            messages: [safeAiMessage],
+            messages: [editedAiMessage],
             appointmentInfos: {
                 isAppointmentProgress: parsedContent.isAppointmentProgress,
-                appointmentDepartment: state.promptDepartmentCategory,
+                appointmentDepartment: parsedContent.appointmentDepartment || state.appointmentInfos?.appointmentDepartment || state.promptDepartmentCategory,
                 wantToField: parsedContent.wantToField,
                 isAppointmentProgressFinished: parsedContent.isAppointmentProgressFinished,
                 isSaveDbError: parsedContent.isSaveDbError,
                 attempt: parsedContent.attempt,
                 availableDoctorOptions: parsedContent.availableDoctorOptions,
-                fullAppointmentDates: parsedContent.fullAppointmentDates,
+                appointmentDatesOfSelectedDoctor: parsedContent.appointmentDatesOfSelectedDoctor,
                 appointmentData: parsedContent.appointmentData
-            }
+            },
+            promptDepartmentCategory: parsedContent.appointmentDepartment || state.appointmentInfos?.appointmentDepartment || state.promptDepartmentCategory
         };
 
     }

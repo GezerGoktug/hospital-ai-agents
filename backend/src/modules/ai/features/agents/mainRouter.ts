@@ -2,13 +2,12 @@ import { IAgentState } from ".";
 import callGoogleGenAIModel from "../models/llms";
 import { ChatPromptTemplate, MessagesPlaceholder } from "@langchain/core/prompts"
 import { AGENT_PROMPTS } from "../prompts";
+import { makeContentString, parseAgentJSONContent } from "../../utils";
 
 class MainRouterAgent {
     private static model = callGoogleGenAIModel;
 
     public static async callNode(state: IAgentState) {
-        console.log("main router state => ", state);
-
         const prompt = ChatPromptTemplate.fromMessages([
             [
                 "system",
@@ -21,17 +20,11 @@ class MainRouterAgent {
 
         const result = await MainRouterAgent.model.invoke(formattedPrompt);
 
-        console.log("main router result => ", result.content);
-
-
-        let content = (result?.content ?? "").toString();
-
-        content = content.replace(/```json\s*/g, "").replace(/```\s*/g, "");
-
-        const parsedData = JSON.parse(content);
+        const parsedData = parseAgentJSONContent(result);
+        const editedAiMessage = makeContentString(result);
 
         return {
-            messages: [result],
+            messages: [editedAiMessage],
             promptDepartmentCategory: parsedData.department,
             userIntent: parsedData.userIntent
         };

@@ -13,7 +13,6 @@ const appointmentSchema = z.object({
             firstName: z.string(),
             lastName: z.string()
         })
-
     }),
     doctor: z.string(),
     department: z.enum(["Dentist", "Eye"], {
@@ -50,8 +49,7 @@ class AppointmentSaveDb {
                 }
             };
         } catch (error) {
-            console.log("Appointment db save error ", error)
-
+            console.log("Error occurred when save db: ", error)
             if (error instanceof ZodError) {
                 return {
                     message: "When your appointment save database, a validation error occurred. The appropriate data needs to be re-entered.",

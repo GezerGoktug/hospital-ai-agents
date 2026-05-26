@@ -2,18 +2,18 @@ import { tool } from "langchain"
 import Doctor from "../../models/doctor.model";
 import { getDepartmentByInputDepartmentName } from "../../utils";
 
-const availableDoctorsTool = tool(
+const availableDoctorsByDepartmentTool = tool(
     async (input: { department: "EYE" | "DENTIST" }) => {
 
-        const doctors = await Doctor.find({ department: getDepartmentByInputDepartmentName(input.department) });
-
-        console.log("doctor ", doctors);
+        const doctors = await Doctor
+            .find({ department: getDepartmentByInputDepartmentName(input.department) })
+            .select("firstName lastName jobTitle image sessionDuration");
 
         return JSON.stringify(doctors);
     },
     {
-        name: "available_doctor",
-        description: "Get available doctor for dentist department",
+        name: "available_doctors_by_department",
+        description: "Get available doctor for department",
         schema: {
             type: "object",
             properties: {
@@ -24,4 +24,4 @@ const availableDoctorsTool = tool(
     }
 );
 
-export default availableDoctorsTool;
+export default availableDoctorsByDepartmentTool;

@@ -5,17 +5,19 @@ import {
     HumanMessage,
 } from "@langchain/core/messages";
 import MainRouterAgent from "./mainRouter";
-import briefLookupTool from "../tools/briefLookupTool";
 import { ToolNode } from "@langchain/langgraph/prebuilt";
-import fullAppointmentDatesByDoctorTool from "../tools/avaliableDate";
-import availableDoctorsTool from "../tools/availableDoctors";
-import checkAvailabilityAppointmentTool from "../tools/checkAvailabilityAppointment";
 import { parseAgentJSONContent } from "../../utils";
 import AgentRouter from "./agentRouter";
-import PdfAgent from "./pdfAgent";
 import AppointmentAgent from "./appointmentAgent";
 import AppointmentSaveDb from "./appointmentSaveDb";
 import SyncGoogleCalendar from "./syncGoogleCalendar";
+import {
+    appointmentDatesForDoctorTool,
+    checkAvailabilityAppointmentTool,
+    availableDoctorsByDepartmentTool,
+    departmentBriefLookupTool
+} from "../tools";
+import DepartmentBriefLookupAgent from "./departmentBriefLookup";
 
 type DepartmentType = "EYE" | "DENTIST";
 type IntentType = "APPOINTMENT" | "GENERAL_INFO";
@@ -119,9 +121,6 @@ class Workflow {
             }),
             appointmentInfos: Annotation<IAgentState["appointmentInfos"] | null>({
                 reducer: (_left: IAgentState["appointmentInfos"] | null, right: IAgentState["appointmentInfos"] | null) => {
-
-                    console.log("right => ", right);
-
                     if (right?.isResetAppointmentState) {
                         return null;
                     }
@@ -144,9 +143,6 @@ class Workflow {
 
     private redirectToAppointmentAgentIsHaveProgress(state: typeof this.GraphState.State) {
 
-        console.log("İLK STATE => ", state);
-
-
         if (state.appointmentInfos?.isAppointmentProgress) {
             if (state.appointmentInfos.appointmentDepartment) {
                 return "appointmentAgent"
@@ -157,7 +153,7 @@ class Workflow {
 
     private shouldContinue(state: typeof this.GraphState.State) {
         const lastMessage = state.messages[state.messages.length - 1] as AIMessage;
-        const decision = lastMessage?.tool_calls?.length ? "pdfTools" : END;
+        const decision = lastMessage?.tool_calls?.length ? "departmentBriefLookupTools" : END;
         return decision;
     }
 
@@ -173,28 +169,28 @@ class Workflow {
     }
 
     private initializeWorkflow() {
-        const briefLookupToolNode = new ToolNode<typeof this.GraphState.State>([briefLookupTool]);
+        const departmentBriefLookupToolNode = new ToolNode<typeof this.GraphState.State>([departmentBriefLookupTool]);
         const appointmentToolNode = new ToolNode<typeof this.GraphState.State>([
-            fullAppointmentDatesByDoctorTool,
-            availableDoctorsTool,
-            checkAvailabilityAppointmentTool
+            appointmentDatesForDoctorTool,
+            availableDoctorsByDepartmentTool,
+            checkAvailabilityAppointmentTool,
         ]);
         const graphBuilder = new StateGraph(this.GraphState);
         this.workflow = graphBuilder
             .addNode("mainRouter", MainRouterAgent.callNode)
             .addNode("agentRouter", AgentRouter.callNode)
-            .addNode("pdfAgent", PdfAgent.callNode)
-            .addNode("pdfTools", briefLookupToolNode)
+            .addNode("departmentBriefLookupAgent", DepartmentBriefLookupAgent.callNode)
+            .addNode("departmentBriefLookupTools", departmentBriefLookupToolNode)
             .addNode("appointmentAgent", AppointmentAgent.callNode)
             .addNode("appointmentTools", appointmentToolNode)
             .addNode("appointmentSaveDb", AppointmentSaveDb.callNode)
             .addNode("syncGoogleCalendar", SyncGoogleCalendar.callNode)
-            .addEdge("pdfTools", "pdfAgent")
+            .addEdge("departmentBriefLookupTools", "departmentBriefLookupAgent")
             .addEdge("appointmentTools", "appointmentAgent")
             .addEdge("appointmentSaveDb", "syncGoogleCalendar")
             .addEdge("syncGoogleCalendar", END)
             .addEdge("mainRouter", "agentRouter")
-            .addConditionalEdges("pdfAgent", this.shouldContinue.bind(this))
+            .addConditionalEdges("departmentBriefLookupAgent", this.shouldContinue.bind(this))
             .addConditionalEdges("appointmentAgent", this.appointmentToolShouldContinue.bind(this))
             .addConditionalEdges(START, this.redirectToAppointmentAgentIsHaveProgress.bind(this))
     }
@@ -238,17 +234,27 @@ class HospitalSupporterAgent {
 
         const invokeInput = { messages: [new HumanMessage(query)] };
 
-        const result = await app.invoke(invokeInput, {
-            configurable: { thread_id: threadId },
-            recursionLimit: 90
-        });
+        let result;
+        try {
+            result = await app.invoke(invokeInput, {
+                configurable: { thread_id: threadId },
+                recursionLimit: 90,
+                timeout: 20000
+            });
+        } catch (error) {
+            return {
+                message: "Our system is experiencing temporary congestion; please try again shortly.",
+                threadId
+            };
+        }
 
         const lastMessage = result.messages[result.messages.length - 1];
 
+        console.log("last message =>", lastMessage);
 
         const parsedData = parseAgentJSONContent(lastMessage);
 
-        if (!parsedData) {
+        if ((typeof parsedData === "string" && parsedData.trim().length === 0) || (typeof parsedData === "object" && !parsedData.message)) {
             return {
                 message: "I am currently processing your request or an error occurred. Could you please repeat that?",
                 threadId

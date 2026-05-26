@@ -2,14 +2,22 @@ import { Command, END } from "@langchain/langgraph";
 import { IAgentState } from ".";
 
 
+const routingAgentByState = (state: IAgentState) => {
+    if (state.promptDepartmentCategory) {
+        if (state.userIntent === "GENERAL_INFO")
+            return "departmentBriefLookupAgent";
+        else if (state.userIntent === "APPOINTMENT")
+            return "appointmentAgent";
+        else
+            return END;
+    }
+    return END;
+}
+
 class AgentRouter {
-    public static callNode(state: IAgentState) {        
+    public static callNode(state: IAgentState) {
         return new Command({
-            goto: state.userIntent === "GENERAL_INFO"
-                ? "pdfAgent"
-                : state.userIntent === "APPOINTMENT"
-                    ? "appointmentAgent"
-                    : END
+            goto: routingAgentByState(state)
         });
     }
 }

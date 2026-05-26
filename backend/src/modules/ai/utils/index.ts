@@ -43,12 +43,47 @@ export const makeContentString = (message: BaseMessage) => {
     };
 }
 
+function sanitizeRawControlCharacters(jsonString: string): string {
+    let insideString = false;
+    let escaped = false;
+    let result = "";
+
+    for (let i = 0; i < jsonString.length; i++) {
+        const char = jsonString[i];
+
+        if (char === '\\' && !escaped) {
+            escaped = true;
+            result += char;
+            continue;
+        }
+
+        if (char === '"' && !escaped) {
+            insideString = !insideString;
+        }
+
+        if (insideString) {
+            if (char === '\n') {
+                result += '\\n';
+            } else if (char === '\r') {
+                result += '\\r';
+            } else if (char === '\t') {
+                result += '\\t';
+            } else {
+                result += char;
+            }
+        } else {
+            result += char;
+        }
+
+        escaped = false;
+    }
+
+    return result;
+}
+
 export const parseAgentJSONContent = (message: BaseMessage) => {
     const content = message.content;
     let rawText = "";
-
-    console.log("parse agent start => ", message.content);
-
 
     if (Array.isArray(content)) {
         rawText = content
@@ -68,14 +103,24 @@ export const parseAgentJSONContent = (message: BaseMessage) => {
         return null;
     }
 
-    console.log("raw text => ", rawText);
-
-
-
     try {
-        const content = rawText.replace(/```json\s*/g, "").replace(/```\s*/g, "");
+        let cleanText = rawText.replace(/```json\s*/g, "").replace(/```\s*/g, "").trim();
 
-        return JSON.parse(content);
+        const firstBrace = cleanText.indexOf("{");
+        const lastBrace = cleanText.lastIndexOf("}");
+
+        if (firstBrace === -1 || lastBrace === -1) {
+            console.error("Metin içinde geçerli bir JSON objesi bulunamadı.");
+            return null;
+        }
+
+        cleanText = cleanText.substring(firstBrace, lastBrace + 1);
+
+        cleanText = sanitizeRawControlCharacters(cleanText);
+
+        cleanText = cleanText.replace(/[\u00A0\u200B]/g, " ");
+
+        return JSON.parse(cleanText);
 
     } catch (error) {
         console.error("JSON Parse Hatası! AI hatalı format döndü.", rawText);

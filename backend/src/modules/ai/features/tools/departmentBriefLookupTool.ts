@@ -2,14 +2,14 @@ import { tool } from "langchain";
 import { BriefVectorStore } from "../seed/seed-department-info";
 import { getDepartmentByInputDepartmentName } from "../../utils";
 
-interface IBriefLookupToolInput {
+interface IDepartmentBriefLookupToolInput {
     query: string,
     department: "DENTIST" | "EYE",
 }
 
-const briefLookupTool = tool(
+const departmentBriefLookupTool = tool(
     async (input) => {
-        const { query, department } = input as IBriefLookupToolInput;
+        const { query, department } = input as IDepartmentBriefLookupToolInput;
 
         try {
             const vectorStore = await BriefVectorStore.getVectorStore(department);
@@ -49,8 +49,8 @@ const briefLookupTool = tool(
 
     },
     {
-        name: "brief_lookup",
-        description: "Search PDF documents for relevant answers",
+        name: "department_brief_lookup",
+        description: "Search PDF documents where department docs for relevant answers",
         schema: {
             type: "object",
             properties: {
@@ -63,4 +63,4 @@ const briefLookupTool = tool(
 )
 
 
-export default briefLookupTool;
+export default departmentBriefLookupTool;

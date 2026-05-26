@@ -1,10 +1,10 @@
 import { IAgentState } from ".";
 import callGoogleGenAIModel from "../models/llms";
 import { ChatPromptTemplate, MessagesPlaceholder } from "@langchain/core/prompts"
-import briefLookupTool from "../tools/briefLookupTool";
 import { AGENT_PROMPTS } from "../prompts";
+import { departmentBriefLookupTool } from "../tools";
 
-class PdfAgent {
+class DepartmentBriefLookupAgent {
     private static model = callGoogleGenAIModel;
     public static async callNode(state: IAgentState) {
         const prompt = ChatPromptTemplate.fromMessages([
@@ -17,13 +17,9 @@ class PdfAgent {
 
         const formattedPrompt = await prompt.formatMessages({ messages: state.messages, department: state.promptDepartmentCategory })
 
-        const modelWithTools = PdfAgent.model.bindTools([briefLookupTool])
+        const modelWithTools = DepartmentBriefLookupAgent.model.bindTools([departmentBriefLookupTool])
 
         const result = await modelWithTools.invoke(formattedPrompt);
-
-
-        console.log("pdf agent result => ", result.content);
-
 
         return {
             messages: result.content.toString().length === 0 ? [] : [result],
@@ -32,4 +28,4 @@ class PdfAgent {
     }
 }
 
-export default PdfAgent;
+export default DepartmentBriefLookupAgent;
