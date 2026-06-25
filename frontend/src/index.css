@@ -29,6 +29,8 @@
     --color-accent: var(--accent);
     --color-muted-foreground: var(--muted-foreground);
     --color-muted: var(--muted);
+    --color-third-foreground: var(--third-foreground);
+    --color-third: var(--third);    
     --color-secondary-foreground: var(--secondary-foreground);
     --color-secondary: var(--secondary);
     --color-primary-foreground: var(--primary-foreground);
@@ -46,6 +48,8 @@
     --radius-2xl: calc(var(--radius) * 1.8);
     --radius-3xl: calc(var(--radius) * 2.2);
     --radius-4xl: calc(var(--radius) * 2.6);
+
+    --breakpoint-xs: 400px;
 }
 
 :root {
@@ -59,6 +63,8 @@
     --primary-foreground: oklch(0.97 0.014 254.604);
     --secondary: oklch(0.967 0.001 286.375);
     --secondary-foreground: oklch(0.21 0.006 285.885);
+    --third: oklch(20.093% 0.09468 262.255);
+    --third-foreground: oklch(0.97 0.014 254.604);
     --muted: oklch(0.96 0.002 17.2);
     --muted-foreground: oklch(0.547 0.021 43.1);
     --accent: oklch(0.96 0.002 17.2);
@@ -94,6 +100,8 @@
     --primary-foreground: oklch(0.97 0.014 254.604);
     --secondary: oklch(0.274 0.006 286.033);
     --secondary-foreground: oklch(0.985 0 0);
+    --third: oklch(18.917% 0.08837 262.144);
+    --third-foreground: oklch(0.97 0.014 254.604);    
     --muted: oklch(0.268 0.011 36.5);
     --muted-foreground: oklch(0.714 0.014 41.2);
     --accent: oklch(0.268 0.011 36.5);
@@ -122,7 +130,7 @@
     @apply border-border outline-ring/50;
     }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground h-screen;
     }
   html {
     @apply font-sans;
