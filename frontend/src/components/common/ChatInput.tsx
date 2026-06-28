@@ -1,0 +1,91 @@
+import React, { useRef, type ChangeEvent, type TextareaHTMLAttributes } from 'react'
+import { InputGroup, InputGroupAddon, InputGroupTextarea } from '../ui/input-group'
+import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip';
+import { Button } from '../ui/button';
+import { MicrophoneIcon, PaperPlaneRightIcon } from '@phosphor-icons/react';
+import { cn } from '@/lib/utils';
+
+interface IChatInputProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
+    inputGroupClassname?: string
+}
+
+const ChatInput = ({ inputGroupClassname, className, onInput, ...props }: IChatInputProps) => {
+    const inputGroupRef = useRef<HTMLDivElement | null>(null);
+
+    const handleInputChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
+        const input = e.target;
+        const inputGroup = inputGroupRef.current;
+        if (!inputGroup) return;
+
+        input.style.height = '28px';
+        inputGroup.classList.remove("items-end!", "flex-col!", "pb-1.5!", "py-3");
+        inputGroup.classList.add("items-center", "py-1");
+        input.classList.remove("pe-4.5");
+
+        const wrappedInSingleLine = input.scrollHeight > 36;
+
+        if (wrappedInSingleLine) {
+            inputGroup.classList.add("items-end!", "flex-col!", "pb-1.5!", "py-3");
+            inputGroup.classList.remove("items-center", "py-1");
+            input.classList.add("pe-4.5");
+        }
+
+        const finalHeight = input.scrollHeight;
+
+        input.style.height = `${finalHeight}px`;
+
+        if (onInput)
+            onInput(e);
+
+    }
+    return (
+        <InputGroup
+            ref={inputGroupRef}
+            className={cn(
+                "mt-6 bg-blue-50 w-full py-1 ps-4 rounded-[24px]! lg:rounded-[32px]! h-auto! min-h-12! items-center border-foreground/3 shadow-lg",
+                inputGroupClassname
+            )}
+        >
+            <div className='contents'>
+                <InputGroupTextarea
+                    onInput={handleInputChange}
+                    rows={1}
+                    placeholder="I want to appointment at Dentist Department"
+                    className={
+                        cn(
+                            "text-lg! lg:text-xl! min-h-[28px] max-h-[84px]! py-0! resize-none placeholder:text-nowrap placeholder:line-clamp-1 placeholder:text-lg lg:placeholder:text-xl placeholder:text-foreground/40 ps-0 flex-1 custom-scroll",
+                            className
+                        )
+                    }
+                    {...props}
+                />
+                <InputGroupAddon align="inline-end" className="z-10 py-0 pe-1!"  >
+                    <div>
+                        <Tooltip>
+                            <TooltipTrigger>
+                                <Button variant="default" size="icon" className="bg-transparent hover:bg-transparent rounded-full size-10 lg:size-12   cursor-pointer">
+                                    <MicrophoneIcon className="text-foreground/70 size-5 lg:size-6" />
+                                </Button>
+                            </TooltipTrigger>
+                            <TooltipContent side="bottom">
+                                <p>Voice</p>
+                            </TooltipContent>
+                        </Tooltip>
+                        <Tooltip>
+                            <TooltipTrigger>
+                                <Button variant="default" size="icon" className="rounded-full size-10 lg:size-12 cursor-pointer">
+                                    <PaperPlaneRightIcon className="text-background  size-5 lg:size-6" />
+                                </Button>
+                            </TooltipTrigger>
+                            <TooltipContent side="bottom">
+                                <p>Send</p>
+                            </TooltipContent>
+                        </Tooltip>
+                    </div>
+                </InputGroupAddon>
+            </div>
+        </InputGroup>
+    )
+}
+
+export default ChatInput

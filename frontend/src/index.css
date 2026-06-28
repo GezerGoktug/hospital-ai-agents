@@ -138,3 +138,19 @@
     @apply font-sans;
   }
 }
+
+@utility custom-scroll {
+  @apply scroll-smooth [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-foreground/15 hover:[&::-webkit-scrollbar-thumb]:bg-foreground/25 [&::-webkit-scrollbar-thumb]:rounded-full;
+}
+
+@utility hidden-scroll {
+  @apply [&::-webkit-scrollbar]:w-0 [&::-webkit-scrollbar]:opacity-0;
+}
+
+@utility masking-bottom {
+  @apply mask-luminance mask-b-from-white mask-b-from-85% mask-b-to-black;
+}
+
+@utility masking-top {
+  @apply mask-luminance mask-t-from-white mask-t-from-85% mask-t-to-black;
+}
