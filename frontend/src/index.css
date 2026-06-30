@@ -139,6 +139,12 @@
   }
 }
 
+@layer utilities {
+  .shadow--primary{
+    @apply shadow-[0px_2px_3px_-1px_rgba(0,0,0,0.1),0px_1px_0px_0px_rgba(3,95,255,0.02),0px_0px_0px_1px_rgba(18,105,255,0.08)];
+  }
+}
+
 @utility custom-scroll {
   @apply scroll-smooth [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-foreground/15 hover:[&::-webkit-scrollbar-thumb]:bg-foreground/25 [&::-webkit-scrollbar-thumb]:rounded-full;
 }

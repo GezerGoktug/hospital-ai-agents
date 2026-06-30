@@ -1,8 +1,10 @@
-import { CaretLeftIcon, CaretRightIcon, ClockIcon, PlusCircleIcon } from '@phosphor-icons/react';
+import { CalendarIcon, CaretLeftIcon, CaretRightIcon, ClockIcon, CursorIcon, PlusCircleIcon, StethoscopeIcon } from '@phosphor-icons/react';
 import { useParams } from 'react-router-dom'
 import ChatInput from '../common/ChatInput';
 import { useState } from 'react';
 import { GoogleGeminiIcon } from '../icons';
+import { Button } from '../ui/button';
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '../ui/carousel';
 
 const AgentChat = () => {
   const params = useParams();
@@ -13,7 +15,7 @@ const AgentChat = () => {
     <div className="bg-radial-[at_50%_100%]  from-primary/15 to-white h-screen  w-screen  flex   justify-center">
       <div className='w-[95%] md:w-[760px] lg:w-250 xl:w-270'>
         <div className='relative h-screen md:ps-4 w-full'>
-          <div className='sticky z-40 mb-6 top-3 left-0 right-0 px-4 py-4 flex items-center justify-between shadow-[0px_2px_3px_-1px_rgba(0,0,0,0.1),0px_1px_0px_0px_rgba(3,95,255,0.02),0px_0px_0px_1px_rgba(18,105,255,0.08)] bg-blue-50 rounded-4xl'>
+          <div className='sticky z-40 mb-6 top-3 left-0 right-0 px-4 py-4 flex items-center justify-between shadow--primary bg-blue-50 rounded-4xl'>
             <div className='flex items-center gap-2'>
               <GoogleGeminiIcon className="bg-linear-to-br from-third/90 to-primary backdrop-blur-2xl text-white size-6 xs:size-8 p-1 xs:p-1.5 rounded-lg xs:rounded-xl" />
               <span className='font-bold text-lg xs:text-xl bg-clip-text text-transparent bg-linear-to-r from-third/90 to-primary'>
@@ -21,8 +23,8 @@ const AgentChat = () => {
               </span>
             </div>
             <div className='flex items-center gap-2 cursor-pointer'>
-            <PlusCircleIcon className='text-foreground/90' size={32} weight="fill" />
-            <span className='max-xs:hidden font-medium'>New Chat</span>
+              <PlusCircleIcon className='text-foreground/90' size={32} weight="fill" />
+              <span className='max-xs:hidden font-medium'>New Chat</span>
             </div>
 
           </div>
@@ -35,8 +37,9 @@ const AgentChat = () => {
                 e.currentTarget.classList.add("masking-top")
               }
             }}
-            className='flex flex-col pt-12 pb-32 gap-4 w-full max-h-[calc(100vh-154px)] overflow-y-auto pe-2 xs:pe-4 hidden-scroll xs:custom-scroll masking-bottom
-          '>
+            className='flex flex-col pt-12 pb-32 gap-4 w-full max-h-[calc(100vh-154px)] overflow-y-auto pe-2 xs:pe-4 hidden-scroll xs:custom-scroll masking-bottom'
+          >
+            {/* Agent and Human Messages */}
             {
               Array.from({ length: 7 }, (_, i) => i).map((item) => {
                 const evenNum = item % 2 === 0;
@@ -64,7 +67,7 @@ const AgentChat = () => {
                       }
                       <p className={`
                         ${evenNum ?
-                          "shadow-[0px_2px_3px_-1px_rgba(0,0,0,0.1),0px_1px_0px_0px_rgba(3,95,255,0.02),0px_0px_0px_1px_rgba(18,105,255,0.08)] bg-blue-50 text-foreground/70"
+                          "shadow--primary bg-blue-50 text-foreground/70"
                           : "shadow-lg shadow-primary/20 bg-primary text-white"
                         }
                          p-3 rounded-xl text-sm md:text-base
@@ -83,6 +86,7 @@ const AgentChat = () => {
                 )
               })
             }
+            {/* Loading Message */}
             <div className="flex gap-7 mx-2">
               <div className='relative mb-auto z-0'>
                 <img src="/agent.png" className='outline-2 outline-primary  outline-offset-2 size-7 xs:size-9 md:size-12 object-cover object-top rounded-full -z-1' alt="" />
@@ -93,7 +97,7 @@ const AgentChat = () => {
                   className='absolute -left-[21.5px] scale-y-75 top-1 size-9 -z-10 drop-shadow-[-1.1px_0px_0px_rgba(18,105,255,0.1)]   text-blue-50 z-10'
                   weight="fill"
                 />
-                <p className="space-y-2  shadow-[0px_2px_3px_-1px_rgba(0,0,0,0.1),0px_1px_0px_0px_rgba(3,95,255,0.02),0px_0px_0px_1px_rgba(18,105,255,0.08)] bg-blue-50 text-foreground/70 p-3 rounded-xl">
+                <p className="space-y-2  shadow--primary bg-blue-50 text-foreground/70 p-3 rounded-xl">
                   <div className='animate-pulse bg-foreground/10 h-3 rounded ' />
                   <div className='animate-pulse bg-foreground/10 h-3 rounded ' />
                   <div className='animate-pulse bg-foreground/10 h-3 rounded ' />
@@ -101,6 +105,66 @@ const AgentChat = () => {
                 </p>
               </div>
 
+            </div>
+            {/* Doctor Select  */}
+            <div className="flex gap-7 mx-2 mb-20">
+              <div className="max-w-full min-[500px]:max-w-[85%]  md:max-w-[75%] lg:max-w-[60%] flex-1 relative z-10 min-[500px]:ms-19 md:ms-21 min-[500px]:pe-4">
+                <h4 className='flex items-center gap-3 mb-3 font-bold text-2xl text-third'>
+                  <div className='size-8 p-2 bg-third flex items-center justify-center text-white rounded-lg'>
+                    <StethoscopeIcon />
+                  </div>
+
+                  Select Doctor</h4>
+                <Carousel
+                  opts={{
+                    align: "center"
+                  }}
+                >
+                  <CarouselContent className='py-1 -ml-1 xs:-ml-2 pe-1'>
+                    {
+                      [0, 1, 2, 3, 4, 5].map(() => (
+                        <CarouselItem className='basis-1/2 md:basis-1/3 pl-2 xs:pl-3 pe-1'>
+                          <div className='shadow--primary p-3 rounded-lg bg-blue-50'>
+                            <img src="https://randomuser.me/api/portraits/men/32.jpg" className='rounded-lg outline-2 outline-primary/20 outline-offset-2 object-cover w-full' alt="" />
+                            <h6 className='mt-3 font-semibold'>
+                              James Wilson
+                            </h6>
+                            <p className='text-sm'>
+                              Senior Orthodontist
+                            </p>
+                            <div className='italic text-sm font-semibold text-third'>
+                              30 minutes
+                            </div>
+                            <Button size="lg" className='w-full mt-2 font-semibold items-center'>
+                              <CursorIcon className='size-4' />
+                              <span className='leading-0 text-base'>
+                                Select
+                              </span>
+                            </Button>
+                          </div>
+
+                        </CarouselItem>
+                      ))
+                    }
+
+                  </CarouselContent>
+                  <CarouselPrevious size="icon-lg" className='text-white hover:text-white bg-third hover:bg-third/90 rounded-lg   left-1/24 -bottom-[120%]' />
+                  <CarouselNext size="icon-lg" className='text-white hover:text-white bg-third hover:bg-third/90  rounded-lg translate-x-12 left-1/24 -bottom-[120%]' />
+                </Carousel>
+
+              </div>
+
+            </div>
+
+            <div className="flex gap-7 mx-2">
+              <div className="max-w-full min-[500px]:max-w-[85%]  md:max-w-[75%] lg:max-w-[60%] flex-1 relative z-10 min-[500px]:ms-19 md:ms-21 min-[500px]:pe-4">
+                <h4 className='flex items-center gap-3 mb-3 font-bold text-2xl text-third'>
+                  <div className='size-8 p-2 bg-third flex items-center justify-center text-white rounded-lg'>
+                    <CalendarIcon />
+                  </div>
+                  Select Appointment Date
+                </h4>
+              </div>
             </div>
           </div>
           <div className='absolute bottom-5 left-0 right-0 px-0 md:px-4 w-full z-10'>
