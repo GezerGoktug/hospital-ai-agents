@@ -1,15 +1,19 @@
-import { CalendarIcon, CaretLeftIcon, CaretRightIcon, ClockIcon, CursorIcon, PlusCircleIcon, StethoscopeIcon } from '@phosphor-icons/react';
+import { CalendarIcon, CalendarXIcon, CaretLeftIcon, CaretRightIcon, ClockIcon, CursorIcon, DotOutlineIcon, EyeIcon, PlusCircleIcon, StethoscopeIcon } from '@phosphor-icons/react';
 import { useParams } from 'react-router-dom'
 import ChatInput from '../common/ChatInput';
 import { useState } from 'react';
 import { GoogleGeminiIcon } from '../icons';
 import { Button } from '../ui/button';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '../ui/carousel';
+import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip';
+import { Calendar } from '../ui/calendar';
+import { Badge } from '../ui/badge';
 
 const AgentChat = () => {
   const params = useParams();
 
-  const [text, setText] = useState("")
+  const [text, setText] = useState("");
+  const [date, setDate] = useState<Date | undefined>(new Date())
 
   return (
     <div className="bg-radial-[at_50%_100%]  from-primary/15 to-white h-screen  w-screen  flex   justify-center">
@@ -101,25 +105,20 @@ const AgentChat = () => {
                   <div className='animate-pulse bg-foreground/10 h-3 rounded ' />
                   <div className='animate-pulse bg-foreground/10 h-3 rounded ' />
                   <div className='animate-pulse bg-foreground/10 h-3 rounded ' />
-
                 </p>
               </div>
 
             </div>
             {/* Doctor Select  */}
             <div className="flex gap-7 mx-2 mb-20">
-              <div className="max-w-full min-[500px]:max-w-[85%]  md:max-w-[75%] lg:max-w-[60%] flex-1 relative z-10 min-[500px]:ms-19 md:ms-21 min-[500px]:pe-4">
+              <div className="max-w-full min-[500px]:max-w-[85%]  md:max-w-[85%] lg:max-w-[60%] flex-1 relative z-10 min-[500px]:ms-19 md:ms-21 ">
                 <h4 className='flex items-center gap-3 mb-3 font-bold text-2xl text-third'>
                   <div className='size-8 p-2 bg-third flex items-center justify-center text-white rounded-lg'>
                     <StethoscopeIcon />
                   </div>
-
-                  Select Doctor</h4>
-                <Carousel
-                  opts={{
-                    align: "center"
-                  }}
-                >
+                  Select Doctor
+                </h4>
+                <Carousel>
                   <CarouselContent className='py-1 -ml-1 xs:-ml-2 pe-1'>
                     {
                       [0, 1, 2, 3, 4, 5].map(() => (
@@ -135,12 +134,24 @@ const AgentChat = () => {
                             <div className='italic text-sm font-semibold text-third'>
                               30 minutes
                             </div>
-                            <Button size="lg" className='w-full mt-2 font-semibold items-center'>
-                              <CursorIcon className='size-4' />
-                              <span className='leading-0 text-base'>
-                                Select
-                              </span>
-                            </Button>
+                            <div className='flex items-center mt-2'>
+                              <Tooltip>
+                                <TooltipTrigger>
+                                  <Button size="icon-lg" className='bg-third hover:bg-third/90'>
+                                    <EyeIcon />
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent side='bottom'>
+                                  <p>View Details</p>
+                                </TooltipContent>
+                              </Tooltip>
+                              <Button size="lg" className='flex-1 font-semibold items-center'>
+                                <CursorIcon className='size-4' />
+                                <span className='leading-0 text-base'>
+                                  Select
+                                </span>
+                              </Button>
+                            </div>
                           </div>
 
                         </CarouselItem>
@@ -148,8 +159,8 @@ const AgentChat = () => {
                     }
 
                   </CarouselContent>
-                  <CarouselPrevious size="icon-lg" className='text-white hover:text-white bg-third hover:bg-third/90 rounded-lg   left-1/24 -bottom-[120%]' />
-                  <CarouselNext size="icon-lg" className='text-white hover:text-white bg-third hover:bg-third/90  rounded-lg translate-x-12 left-1/24 -bottom-[120%]' />
+                  <CarouselPrevious size="icon-lg" className='size-10 text-white hover:text-white bg-third hover:bg-third/90 rounded-lg   left-1/24 xs:left-1/2 -bottom-[120%]' />
+                  <CarouselNext size="icon-lg" className='size-10 text-white hover:text-white bg-third hover:bg-third/90  rounded-lg translate-x-12 left-1/24 xs:left-1/2 -bottom-[120%]' />
                 </Carousel>
 
               </div>
@@ -157,13 +168,140 @@ const AgentChat = () => {
             </div>
 
             <div className="flex gap-7 mx-2">
-              <div className="max-w-full min-[500px]:max-w-[85%]  md:max-w-[75%] lg:max-w-[60%] flex-1 relative z-10 min-[500px]:ms-19 md:ms-21 min-[500px]:pe-4">
+              <div className="max-w-full min-[500px]:max-w-[95%]  md:max-w-[85%] lg:max-w-[60%] flex-1 relative z-10 min-[500px]:ms-19 md:ms-21">
                 <h4 className='flex items-center gap-3 mb-3 font-bold text-2xl text-third'>
                   <div className='size-8 p-2 bg-third flex items-center justify-center text-white rounded-lg'>
                     <CalendarIcon />
                   </div>
                   Select Appointment Date
                 </h4>
+                <div className='grid max-sm:grid-rows-3 grid-cols-1 sm:grid-cols-2 mt-8 bg-blue-50 shadow--primary rounded-lg'>
+                  <Calendar
+                    mode="single"
+                    selected={date}
+                    captionLayout="dropdown"
+                    onSelect={setDate}
+                    className="border-none! bg-transparent! w-full! flex-1"
+                    classNames={{
+                      today: "bg-primary/15",
+                      day_button: "hover:bg-primary/25 text-base",
+                      month_caption: "text-lg!",
+                      button_next: "hover:bg-primary/25 p-1 rounded-md",
+                      button_previous: "hover:bg-primary/25 p-1 rounded-md"
+                    }}
+                  />
+                  <div className='sm:border-s border-primary/20  w-full relative'>
+                    <div className='px-4 flex justify-between items-center sticky top-0 left-0 max-sm:border-t border-b border-primary/20'>
+                      <h4 className='flex items-center gap-3 mb-3 font-bold mt-3 text-third'>
+                        <ClockIcon />
+                        Times
+                      </h4>
+                      <Badge className='text-sm font-semibold'>
+                        12.06.2026
+                      </Badge>
+
+                    </div>
+                    <div className=' px-4 pt-2 overflow-y-auto custom-scroll max-h-72 pb-6'>
+                      <div className='text-sm flex items-center text-third  '>
+                        <DotOutlineIcon />
+                        Morning
+                      </div>
+                      <div className='grid grid-cols-3 justify-between gap-4 mt-2'>
+                        <Button className='bg-primary/10 border-none w-full hover:bg-primary/20 text-third rounded-lg p-4 text-sm tracking-wide cursor-pointer shadow--primary font-medium'>
+                          9.00
+                        </Button>
+                        <Button className='bg-primary/10 border-none w-full hover:bg-primary/20 text-third rounded-lg p-4 text-sm tracking-wide cursor-pointer shadow--primary font-medium'>
+                          9.30
+                        </Button>
+                        <Button className='bg-primary/10 border-none w-full hover:bg-primary/20 text-third rounded-lg p-4 text-sm tracking-wide cursor-pointer shadow--primary font-medium'>
+                          10.00
+                        </Button>
+                        <Button className='bg-primary/10 border-none w-full hover:bg-primary/20 text-third rounded-lg p-4 text-sm tracking-wide cursor-pointer shadow--primary font-medium'>
+                          10.30
+                        </Button>
+                        <Button className='bg-primary/10 border-none w-full hover:bg-primary/20 text-third rounded-lg p-4 text-sm tracking-wide cursor-pointer shadow--primary font-medium'>
+                          11.00
+                        </Button>
+                        <Button className='bg-primary/10 border-none w-full hover:bg-primary/20 text-third rounded-lg p-4 text-sm tracking-wide cursor-pointer shadow--primary font-medium'>
+                          11.30
+                        </Button>
+                        <Button className='bg-primary/10 border-none w-full hover:bg-primary/20 text-third rounded-lg p-4 text-sm tracking-wide cursor-pointer shadow--primary font-medium'>
+                          12.00
+                        </Button>
+                      </div>
+                      <div className='text-sm flex items-center text-third mt-2'>
+                        <DotOutlineIcon />
+                        Afternoon
+                      </div>
+                      <div className='grid grid-cols-3 justify-between gap-4 mt-2'>
+                        <Button className='bg-primary/10 border-none w-full hover:bg-primary/20 text-third rounded-lg p-4 text-sm tracking-wide cursor-pointer shadow--primary font-medium'>
+                          12.00
+                        </Button>
+                        <Button className='bg-primary/10 border-none w-full hover:bg-primary/20 text-third rounded-lg p-4 text-sm tracking-wide cursor-pointer shadow--primary font-medium'>
+                          12.30
+                        </Button>
+                        <Button className='bg-primary/10 border-none w-full hover:bg-primary/20 text-third rounded-lg p-4 text-sm tracking-wide cursor-pointer shadow--primary font-medium'>
+                          13.00
+                        </Button>
+                        <Button className='bg-primary/10 border-none w-full hover:bg-primary/20 text-third rounded-lg p-4 text-sm tracking-wide cursor-pointer shadow--primary font-medium'>
+                          13.30
+                        </Button>
+                        <Button className='bg-primary/10 border-none w-full hover:bg-primary/20 text-third rounded-lg p-4 text-sm tracking-wide cursor-pointer shadow--primary font-medium'>
+                          14.00
+                        </Button>
+                        <Button className='bg-primary/10 border-none w-full hover:bg-primary/20 text-third rounded-lg p-4 text-sm tracking-wide cursor-pointer shadow--primary font-medium'>
+                          14.30
+                        </Button>
+                        <Button className='bg-primary/10 border-none w-full hover:bg-primary/20 text-third rounded-lg p-4 text-sm tracking-wide cursor-pointer shadow--primary font-medium'>
+                          15.00
+                        </Button>
+                        <Button className='bg-primary/10 border-none w-full hover:bg-primary/20 text-third rounded-lg p-4 text-sm tracking-wide cursor-pointer shadow--primary font-medium'>
+                          15.30
+                        </Button>
+                        <Button className='bg-primary/10 border-none w-full hover:bg-primary/20 text-third rounded-lg p-4 text-sm tracking-wide cursor-pointer shadow--primary font-medium'>
+                          16.00
+                        </Button>
+                        <Button className='bg-primary/10 border-none w-full hover:bg-primary/20 text-third rounded-lg p-4 text-sm tracking-wide cursor-pointer shadow--primary font-medium'>
+                          16.30
+                        </Button>
+                        <Button className='bg-primary/10 border-none w-full hover:bg-primary/20 text-third rounded-lg p-4 text-sm tracking-wide cursor-pointer shadow--primary font-medium'>
+                          17.00
+                        </Button>
+                      </div>
+
+                    </div>
+                    {/* No Time Selected  */}
+                    <div className='hidden! flex items-center justify-center h-full'>
+                      <div className='flex flex-col items-center text-center gap-2'>
+                        <CalendarXIcon size={50} className='text-third' />
+                        <h6 className='text-third font-semibold'>No Date Selected</h6>
+                        <p className='text-sm'>Please select a date from the left side.</p>
+
+                      </div>
+
+                    </div>
+                  </div>
+                  <div className='sm:col-span-2 border-t py-4 px-6 border-primary/20 z-50 h-max'>
+                    <div className='flex flex-wrap gap-4'>
+                      <Button className='text-sm px-3 py-3 rounded-base cursor-pointer bg-third hover:bg-third/90 hover:text-white text-white'>
+                        Today
+                      </Button>
+                      <Button className='text-sm px-3 py-3 rounded-base cursor-pointer bg-third hover:bg-third/90 hover:text-white text-white'>
+                        Tomorrow
+                      </Button>
+                      <Button className='text-sm px-3 py-3 rounded-base cursor-pointer bg-third hover:bg-third/90 hover:text-white text-white'>
+                        In 3 Days
+                      </Button>
+                      <Button className='text-sm px-3 py-3 rounded-base cursor-pointer bg-third hover:bg-third/90 hover:text-white text-white'>
+                        In a week
+                      </Button>
+                      <Button className='text-sm px-3 py-3 rounded-base cursor-pointer bg-third hover:bg-third/90 hover:text-white text-white'>
+                        In 2 week
+                      </Button>
+                    </div>
+                  </div>
+
+                </div>
               </div>
             </div>
           </div>
