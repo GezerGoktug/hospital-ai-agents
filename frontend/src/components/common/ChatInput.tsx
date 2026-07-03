@@ -1,4 +1,4 @@
-import React, { useRef, type ChangeEvent, type TextareaHTMLAttributes } from 'react'
+import { useRef, type ChangeEvent, type TextareaHTMLAttributes } from 'react'
 import { InputGroup, InputGroupAddon, InputGroupTextarea } from '../ui/input-group'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip';
 import { Button } from '../ui/button';

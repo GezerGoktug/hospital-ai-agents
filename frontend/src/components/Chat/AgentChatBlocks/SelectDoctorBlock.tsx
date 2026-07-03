@@ -58,7 +58,6 @@ const AgentChatSelectDoctorBlock = memo(({ doctors = [], onSelectDoctor = f => f
                                             </Button>
                                         </div>
                                     </div>
-
                                 </CarouselItem>
                             ))
                         }
