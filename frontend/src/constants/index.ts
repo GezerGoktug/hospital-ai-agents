@@ -1,3 +1,4 @@
+import { addDays, addWeeks, startOfDay, startOfTomorrow } from "date-fns";
 
 const FAQ_QUESTIONS = [
     "Where is the Oral and Dental Health department located in the hospital?",
@@ -22,4 +23,15 @@ const FAQ_QUESTIONS = [
     "Can I schedule an appointment for next Monday with an eye doctor right now?"
 ];
 
-export { FAQ_QUESTIONS }
+
+const TIME_OPTION_SETTINGS = { startTime: 9, endTime: 18 };
+
+const CUSTOM_DATE_OPTIONS = [
+    { value: "today", label: "Today", generator: () => startOfDay(new Date()) },
+    { value: "tomorrow", label: "Tomorrow", generator: () => startOfTomorrow() },
+    { value: "in_3_days", label: "In 3 Days", generator: () => addDays(startOfDay(new Date()), 3) },
+    { value: "in_a_week", label: "In a week", generator: () => addWeeks(startOfDay(new Date()), 1) },
+    { value: "in_2_week", label: "In 2 week", generator: () => addWeeks(startOfDay(new Date()), 2) }
+];
+
+export { FAQ_QUESTIONS, TIME_OPTION_SETTINGS, CUSTOM_DATE_OPTIONS };

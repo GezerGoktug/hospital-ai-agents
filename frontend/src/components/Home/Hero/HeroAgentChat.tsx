@@ -1,4 +1,4 @@
-import { FAQ_QUESTIONS } from '@/constants/faq_questions';
+import { FAQ_QUESTIONS } from '@/constants';
 import useMediaQuery from '@/hooks/use-media-query';
 import { cn, getRandomNumber } from '@/lib/utils';
 import { ArrowCircleLeftIcon, ArrowCircleRightIcon, ArrowSquareRightIcon } from '@phosphor-icons/react';
