@@ -6,10 +6,11 @@ import { MicrophoneIcon, PaperPlaneRightIcon } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 
 interface IChatInputProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
-    inputGroupClassname?: string
+    inputGroupClassname?: string,
+    onSend?: () => void
 }
 
-const ChatInput = ({ inputGroupClassname, className, onInput, ...props }: IChatInputProps) => {
+const ChatInput = ({ inputGroupClassname, className, onInput, onSend = () => {}, ...props }: IChatInputProps) => {
     const inputGroupRef = useRef<HTMLDivElement | null>(null);
 
     const handleInputChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
@@ -73,7 +74,7 @@ const ChatInput = ({ inputGroupClassname, className, onInput, ...props }: IChatI
                         </Tooltip>
                         <Tooltip>
                             <TooltipTrigger>
-                                <Button variant="default" size="icon" className="rounded-full size-10 lg:size-12 cursor-pointer">
+                                <Button onClick={() => onSend()} variant="default" size="icon" className="rounded-full size-10 lg:size-12 cursor-pointer">
                                     <PaperPlaneRightIcon className="text-background  size-5 lg:size-6" />
                                 </Button>
                             </TooltipTrigger>

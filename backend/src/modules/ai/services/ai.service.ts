@@ -4,7 +4,7 @@ import HospitalSupportAgent from "../features/support-agent/agents";
 export class AiService {
     public static async sendMessageChatbot(query: string, threadId: string | null) {
         if (!threadId) {
-            threadId = (Math.floor(Math.random() * 20) + 1).toString();
+            throw new Error("Thread Id cannot be empty");
         }
 
         return await HospitalSupportAgent.callAgent(query, threadId);

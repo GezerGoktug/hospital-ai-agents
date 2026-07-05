@@ -1,10 +1,18 @@
 import { Request, Response } from "express";
 import ResponseHandler from "../../../shared/utils/response";
 import { AiService } from "../services/ai.service";
+import { createError } from "../../../shared/utils/error";
 
 export const sendMessageChatbot = async (req: Request, res: Response) => {
     const { query, threadId } = req.body;
-    ResponseHandler.success(res, 200, await AiService.sendMessageChatbot(query, threadId));
+    try {
+        const response = await AiService.sendMessageChatbot(query, threadId);
+        ResponseHandler.success(res, 200, response);
+    }
+    catch (error) {
+        if (error instanceof Error)
+            ResponseHandler.error(res, 200, createError<string>(req, error.message));
+    }
 }
 
 export const getMessageHistory = async (req: Request, res: Response) => {

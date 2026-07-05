@@ -1,5 +1,5 @@
 import { PlusCircleIcon } from '@phosphor-icons/react';
-import { useParams } from 'react-router-dom'
+import { useLocation, useParams } from 'react-router-dom'
 import ChatInput from '../common/ChatInput';
 import { useState } from 'react';
 import { GoogleGeminiIcon } from '../icons';
@@ -10,7 +10,11 @@ import AgentChatMessageBlock from './AgentChatBlocks/MessageBlock';
 
 const AgentChat = () => {
   const params = useParams();
+  const { state } = useLocation();
   const [text, setText] = useState("");
+
+  console.log(state.text);
+  console.log(params.threadId);
 
   return (
     <div className="bg-radial-[at_50%_100%]  from-primary/15 to-white h-screen  w-screen  flex   justify-center">
