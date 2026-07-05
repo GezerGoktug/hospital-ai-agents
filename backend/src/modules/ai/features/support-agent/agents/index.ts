@@ -1,0 +1,264 @@
+import { Annotation, AnnotationRoot, BinaryOperatorAggregate, END, MemorySaver, START, StateGraph } from "@langchain/langgraph";
+import {
+    type BaseMessage,
+    AIMessage,
+    HumanMessage,
+} from "@langchain/core/messages";
+import ClassifierAgent from "./sub-agents/classifierAgent";
+import { ToolNode } from "@langchain/langgraph/prebuilt";
+import { parseAgentJSONContent } from "../../../utils";
+import AgentRouter from "./nodes/agentRouter";
+import AppointmentAgent from "./sub-agents/appointmentAgent";
+import AppointmentSaveDb from "./nodes/appointmentSaveDb";
+import SyncGoogleCalendar from "./nodes/syncGoogleCalendar";
+import {
+    checkAvailabilityAppointmentTool,
+    availableDoctorsByDepartmentTool,
+    departmentBriefLookupTool
+} from "../tools";
+import DepartmentBriefLookupAgent from "./sub-agents/departmentBriefLookup";
+import { DepartmentType, IntentType } from "../../../types";
+
+export interface IAgentState {
+    messages: BaseMessage[],
+    promptDepartmentCategory?: DepartmentType,
+    userIntent?: IntentType,
+    appointmentInfos?: {
+        isAppointmentProgress: boolean,
+        isAppointmentProgressFinished: boolean,
+        appointmentDepartment: DepartmentType,
+        wantToField: string | null,
+        isResetAppointmentState: boolean,
+        availableDoctorOptions: {
+            _id: string,
+            firstName: string,
+            lastName: string,
+            jobTitle: string,
+            image: string,
+            sessionDuration: number,
+        }[],
+        appointmentData: {
+            fullname: {
+                firstName: string,
+                lastName: string
+            },
+            email: string,
+            phoneNumber: string,
+            appointmentDate: string,
+            sessionDuration: number,
+            appointmentDoctor: string
+        }
+    }
+}
+
+class Workflow {
+    private workflow: any = null;
+
+    private GraphState: AnnotationRoot<{
+        messages: BinaryOperatorAggregate<BaseMessage[], BaseMessage[]>;
+        userIntent: BinaryOperatorAggregate<IntentType, IntentType>;
+        promptDepartmentCategory: BinaryOperatorAggregate<DepartmentType, DepartmentType>;
+        appointmentInfos: BinaryOperatorAggregate<IAgentState["appointmentInfos"] | null, IAgentState["appointmentInfos"] | null>;
+    }>;
+    private readonly MAX_HISTORY = 15;
+
+    constructor() {
+        this.GraphState = Annotation.Root({
+            messages: Annotation<BaseMessage[]>({
+                reducer: (left: BaseMessage[], right: BaseMessage | BaseMessage[]) => left.concat(right),
+                default: () => []
+            }),
+            appointmentInfos: Annotation<IAgentState["appointmentInfos"] | null>({
+                reducer: (_left: IAgentState["appointmentInfos"] | null, right: IAgentState["appointmentInfos"] | null) => {
+                    if (right?.isResetAppointmentState) {
+                        return null;
+                    }
+                    return right;
+                },
+                default: () => null
+            }),
+            userIntent: Annotation<IntentType>({
+                reducer: (_left: IntentType, right: IntentType) => {
+                    return right;
+                },
+            }),
+            promptDepartmentCategory: Annotation<DepartmentType>({
+                reducer: (_left: DepartmentType, right: DepartmentType) => {
+                    return right;
+                },
+            })
+        })
+    }
+
+    private redirectToAppointmentAgentIsHaveProgress(state: typeof this.GraphState.State) {
+
+        if (state.appointmentInfos?.isAppointmentProgress) {
+            if (state.appointmentInfos.appointmentDepartment) {
+                return "appointmentAgent"
+            }
+        }
+        return "classifierAgent";
+    }
+
+    private shouldContinue(state: typeof this.GraphState.State) {
+        const lastMessage = state.messages[state.messages.length - 1] as AIMessage;
+        const decision = lastMessage?.tool_calls?.length ? "departmentBriefLookupTools" : END;
+        return decision;
+    }
+
+    private appointmentSaveDbShouldContinue(state: typeof this.GraphState.State) {
+        const decision = state.appointmentInfos?.isAppointmentProgressFinished ? "appointmentSaveDb" : END;
+        return decision;
+    }
+
+    private appointmentToolShouldContinue(state: typeof this.GraphState.State) {
+        const lastMessage = state.messages[state.messages.length - 1] as AIMessage;
+        const decision = lastMessage?.tool_calls?.length ? "appointmentTools" : this.appointmentSaveDbShouldContinue(state);
+        return decision;
+    }
+
+    private initializeWorkflow() {
+        const departmentBriefLookupToolNode = new ToolNode<typeof this.GraphState.State>([departmentBriefLookupTool]);
+        const appointmentToolNode = new ToolNode<typeof this.GraphState.State>([
+            availableDoctorsByDepartmentTool,
+            checkAvailabilityAppointmentTool,
+        ]);
+        const graphBuilder = new StateGraph(this.GraphState);
+        this.workflow = graphBuilder
+            .addNode("classifierAgent", ClassifierAgent.callNode)
+            .addNode("agentRouter", AgentRouter.callNode)
+            .addNode("departmentBriefLookupAgent", DepartmentBriefLookupAgent.callNode)
+            .addNode("departmentBriefLookupTools", departmentBriefLookupToolNode)
+            .addNode("appointmentAgent", AppointmentAgent.callNode)
+            .addNode("appointmentTools", appointmentToolNode)
+            .addNode("appointmentSaveDb", AppointmentSaveDb.callNode)
+            .addNode("syncGoogleCalendar", SyncGoogleCalendar.callNode)
+            .addEdge("departmentBriefLookupTools", "departmentBriefLookupAgent")
+            .addEdge("appointmentTools", "appointmentAgent")
+            .addEdge("appointmentSaveDb", "syncGoogleCalendar")
+            .addEdge("syncGoogleCalendar", END)
+            .addEdge("classifierAgent", "agentRouter")
+            .addConditionalEdges("departmentBriefLookupAgent", this.shouldContinue.bind(this))
+            .addConditionalEdges("appointmentAgent", this.appointmentToolShouldContinue.bind(this))
+            .addConditionalEdges(START, this.redirectToAppointmentAgentIsHaveProgress.bind(this))
+    }
+
+    public getWorkflow() {
+        if (!this.workflow) {
+            this.initializeWorkflow();
+        }
+        return this.workflow;
+    }
+
+    public getStateGraph() {
+        return this.GraphState;
+    }
+}
+
+class HospitalSupportAgent {
+
+    private static workflow: any = null;
+    private static GraphState: AnnotationRoot<{
+        messages: BinaryOperatorAggregate<BaseMessage[], BaseMessage[]>;
+        userIntent: BinaryOperatorAggregate<IntentType, IntentType>;
+        promptDepartmentCategory: BinaryOperatorAggregate<DepartmentType, DepartmentType>;
+        appointmentInfos: BinaryOperatorAggregate<IAgentState["appointmentInfos"] | null, IAgentState["appointmentInfos"] | null>;
+    }>;;
+    private static memorySaver = new MemorySaver();
+
+    private static initializeWorkflow() {
+        const workflow = new Workflow();
+        this.workflow = workflow.getWorkflow();
+        this.GraphState = workflow.getStateGraph();
+    }
+
+    public static async getMessageHistory(threadId: string) {
+        const checkpoint = await this.memorySaver.get({
+            configurable: { thread_id: threadId },
+        });
+
+        if (!checkpoint)
+            return [];
+
+        const rawMessages = (checkpoint.channel_values?.["messages"] ?? []) as any[];
+
+        const formattedMessages = [];
+
+        for (const msg of rawMessages) {
+            const msgType = msg.constructor?.name || "unknown";
+
+            if (msgType === "HumanMessage") {
+                formattedMessages.push({
+                    type: "human",
+                    message: msg.content || ""
+                });
+            } else if (msgType === "AIMessageChunk" || msgType === "AIMessage") {
+                if (msg.tool_calls && msg.tool_calls.length > 0) {
+                    continue;
+                }
+
+                const parsedData = parseAgentJSONContent(msg);
+
+                formattedMessages.push({
+                    type: "ai",
+                    ...parsedData
+                });
+            }
+        }
+
+        return formattedMessages;
+    }
+
+
+    public static async callAgent(query: string, threadId: string) {
+        if (!this.workflow && !this.GraphState) {
+            this.initializeWorkflow();
+        }
+
+        const app = this.workflow.compile({ checkpointer: this.memorySaver });
+
+        const invokeInput = { messages: [new HumanMessage(query)] };
+
+        let result;
+        try {
+            result = await app.invoke(invokeInput, {
+                configurable: { thread_id: threadId },
+                recursionLimit: 90,
+                timeout: 20000
+            });
+        } catch (error) {
+            return {
+                message: "Our system is experiencing temporary congestion; please try again shortly.",
+                threadId
+            };
+        }
+
+
+
+
+        const lastMessage = result.messages[result.messages.length - 1];
+
+        console.log("last message =>", lastMessage);
+
+        const parsedData = parseAgentJSONContent(lastMessage);
+
+        if ((typeof parsedData === "string" && parsedData.trim().length === 0) || (typeof parsedData === "object" && !parsedData.message)) {
+            return {
+                message: "I am currently processing your request or an error occurred. Could you please repeat that?",
+                threadId
+            };
+        }
+
+
+        return {
+            message: parsedData.message,
+            appointmentInfos: result.appointmentInfos,
+            threadId
+        }
+    }
+
+
+
+}
+
+export default HospitalSupportAgent;

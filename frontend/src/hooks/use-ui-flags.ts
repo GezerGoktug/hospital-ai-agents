@@ -16,7 +16,6 @@ const useUiFlags = <T extends Record<string, string | number> | Record<string, n
                 obj[key] = searchParams.get(key) as string;
             }
         })
-
         setUiState(obj);
 
     }, [searchParams]);
