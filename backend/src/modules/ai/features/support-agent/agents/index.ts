@@ -21,7 +21,7 @@ import { DepartmentType, IntentType } from "../../../types";
 
 export interface IAgentState {
     messages: BaseMessage[],
-    promptDepartmentCategory?: DepartmentType,
+    department?: DepartmentType,
     userIntent?: IntentType,
     appointmentInfos?: {
         isAppointmentProgress: boolean,
@@ -57,15 +57,39 @@ class Workflow {
     private GraphState: AnnotationRoot<{
         messages: BinaryOperatorAggregate<BaseMessage[], BaseMessage[]>;
         userIntent: BinaryOperatorAggregate<IntentType, IntentType>;
-        promptDepartmentCategory: BinaryOperatorAggregate<DepartmentType, DepartmentType>;
+        department: BinaryOperatorAggregate<DepartmentType, DepartmentType>;
         appointmentInfos: BinaryOperatorAggregate<IAgentState["appointmentInfos"] | null, IAgentState["appointmentInfos"] | null>;
     }>;
-    private readonly MAX_HISTORY = 15;
 
     constructor() {
         this.GraphState = Annotation.Root({
             messages: Annotation<BaseMessage[]>({
-                reducer: (left: BaseMessage[], right: BaseMessage | BaseMessage[]) => left.concat(right),
+                reducer: (left: BaseMessage[], right: BaseMessage | BaseMessage[]) => {
+                    const rightArr = Array.isArray(right) ? right : [right];
+
+                    if (rightArr.length === 0) {
+                        return left;
+                    }
+
+                    const editedRightArr = rightArr.map(msg => {
+                        if (msg.type === "tool" || msg.type === "system") {
+                            return msg;
+                        }
+                        if (msg.additional_kwargs && msg.additional_kwargs.createdAt) {
+                            return msg;
+                        }
+
+                        msg.additional_kwargs = {
+                            ...msg.additional_kwargs,
+                            createdAt: new Date().toISOString()
+                        };
+
+                        return msg;
+                    });
+
+
+                    return left.concat(editedRightArr)
+                },
                 default: () => []
             }),
             appointmentInfos: Annotation<IAgentState["appointmentInfos"] | null>({
@@ -82,7 +106,7 @@ class Workflow {
                     return right;
                 },
             }),
-            promptDepartmentCategory: Annotation<DepartmentType>({
+            department: Annotation<DepartmentType>({
                 reducer: (_left: DepartmentType, right: DepartmentType) => {
                     return right;
                 },
@@ -161,7 +185,7 @@ class HospitalSupportAgent {
     private static GraphState: AnnotationRoot<{
         messages: BinaryOperatorAggregate<BaseMessage[], BaseMessage[]>;
         userIntent: BinaryOperatorAggregate<IntentType, IntentType>;
-        promptDepartmentCategory: BinaryOperatorAggregate<DepartmentType, DepartmentType>;
+        department: BinaryOperatorAggregate<DepartmentType, DepartmentType>;
         appointmentInfos: BinaryOperatorAggregate<IAgentState["appointmentInfos"] | null, IAgentState["appointmentInfos"] | null>;
     }>;;
     private static memorySaver = new MemorySaver();
@@ -187,10 +211,14 @@ class HospitalSupportAgent {
         for (const msg of rawMessages) {
             const msgType = msg.constructor?.name || "unknown";
 
+            console.log("history => ", msg);
+
+
             if (msgType === "HumanMessage") {
                 formattedMessages.push({
                     type: "human",
-                    message: msg.content || ""
+                    message: msg.content || "",
+                    createdAt: msg.additional_kwargs?.createdAt
                 });
             } else if (msgType === "AIMessageChunk" || msgType === "AIMessage") {
                 if (msg.tool_calls && msg.tool_calls.length > 0) {
@@ -201,6 +229,7 @@ class HospitalSupportAgent {
 
                 formattedMessages.push({
                     type: "ai",
+                    createdAt: msg.additional_kwargs?.createdAt,
                     ...parsedData
                 });
             }
@@ -229,6 +258,7 @@ class HospitalSupportAgent {
         } catch (error) {
             return {
                 message: "Our system is experiencing temporary congestion; please try again shortly.",
+                isError: true,
                 threadId
             };
         }
@@ -245,6 +275,7 @@ class HospitalSupportAgent {
         if ((typeof parsedData === "string" && parsedData.trim().length === 0) || (typeof parsedData === "object" && !parsedData.message)) {
             return {
                 message: "I am currently processing your request or an error occurred. Could you please repeat that?",
+                isError: true,
                 threadId
             };
         }
@@ -252,6 +283,7 @@ class HospitalSupportAgent {
 
         return {
             message: parsedData.message,
+            createdAt: lastMessage.additional_kwargs?.createdAt,
             appointmentInfos: result.appointmentInfos,
             threadId
         }

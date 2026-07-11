@@ -63,7 +63,7 @@ class AppointmentAgent {
             messages: filterMessagesForLLM(state.messages),
             current_date: new Date().toISOString(),
             current_appointment_state: JSON.stringify(state.appointmentInfos),
-            department: state.appointmentInfos?.appointmentDepartment || state.promptDepartmentCategory,
+            department: state.appointmentInfos?.appointmentDepartment || state.department,
             user_response: getShortestHumanMessage(state.messages)?.content
         })
 
@@ -112,7 +112,7 @@ class AppointmentAgent {
             messages: [editedAiMessage],
             appointmentInfos: {
                 isAppointmentProgress: parsedContent.isAppointmentProgress,
-                appointmentDepartment: parsedContent.appointmentDepartment || state.appointmentInfos?.appointmentDepartment || state.promptDepartmentCategory,
+                appointmentDepartment: parsedContent.appointmentDepartment || state.appointmentInfos?.appointmentDepartment || state.department,
                 wantToField: parsedContent.wantToField,
                 isAppointmentProgressFinished: parsedContent.isAppointmentProgressFinished,
                 isSaveDbError: parsedContent.isSaveDbError,
@@ -121,7 +121,7 @@ class AppointmentAgent {
                 appointmentDatesOfSelectedDoctor: parsedContent.appointmentDatesOfSelectedDoctor,
                 appointmentData: parsedContent.appointmentData
             },
-            promptDepartmentCategory: parsedContent.appointmentDepartment || state.appointmentInfos?.appointmentDepartment || state.promptDepartmentCategory
+            department: parsedContent.appointmentDepartment || state.appointmentInfos?.appointmentDepartment || state.department
         };
 
     }

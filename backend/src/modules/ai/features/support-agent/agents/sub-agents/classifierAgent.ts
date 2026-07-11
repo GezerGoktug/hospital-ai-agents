@@ -24,8 +24,8 @@ class ClassifierAgent {
         const editedAiMessage = makeContentString(result);
 
         return {
-            messages: [editedAiMessage],
-            promptDepartmentCategory: parsedData.department,
+            messages: parsedData.message ? [editedAiMessage] : [],
+            department: parsedData.department,
             userIntent: parsedData.userIntent
         };
     }

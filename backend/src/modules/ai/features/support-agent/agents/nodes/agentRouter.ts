@@ -3,7 +3,7 @@ import { IAgentState } from "..";
 
 
 const routingAgentByState = (state: IAgentState) => {
-    if (state.promptDepartmentCategory) {
+    if (state.department) {
         if (state.userIntent === "GENERAL_INFO")
             return "departmentBriefLookupAgent";
         else if (state.userIntent === "APPOINTMENT")

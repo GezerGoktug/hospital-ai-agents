@@ -16,7 +16,7 @@ class DepartmentBriefLookupAgent {
             new MessagesPlaceholder("messages")
         ])
 
-        const formattedPrompt = await prompt.formatMessages({ messages: filterMessagesForLLM(state.messages), department: state.promptDepartmentCategory })
+        const formattedPrompt = await prompt.formatMessages({ messages: filterMessagesForLLM(state.messages), department: state.department })
 
         const modelWithTools = DepartmentBriefLookupAgent.model.bindTools([departmentBriefLookupTool])
 
