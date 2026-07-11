@@ -1,23 +1,49 @@
-import { PlusCircleIcon } from '@phosphor-icons/react';
+import { PlusCircleIcon, SpinnerGapIcon } from '@phosphor-icons/react';
 import { useLocation, useParams } from 'react-router-dom'
 import ChatInput from '../common/ChatInput';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { GoogleGeminiIcon } from '../icons';
-import { doctors, messages, scheduledAppointments } from '@/mocks';
 import AgentChatSelectAppointmentDateBlock from './AgentChatBlocks/SelectAppointmentDateBlock/SelectAppointmentDateBlock';
 import AgentChatSelectDoctorBlock from './AgentChatBlocks/SelectDoctorBlock';
 import AgentChatMessageBlock from './AgentChatBlocks/MessageBlock';
+import { useQuery } from "@tanstack/react-query"
+import api from '@/lib/api';
+import type { IResponse } from '@/types/common.types';
+import type { IChatMessage } from '@/types';
+import { createPortal } from "react-dom"
 
 const AgentChat = () => {
   const params = useParams();
   const { state } = useLocation();
   const [text, setText] = useState("");
 
-  console.log(state.text);
-  console.log(params.threadId);
+  useEffect(() => {
+    if (state?.text) {
+      window.history.replaceState({}, document.title);
+    }
+  }, [state]);
+
+  console.log("enable =>", params.threadId !== undefined && state?.text === undefined);
+
+  const { data, isLoading } = useQuery<IResponse<IChatMessage[]>>({
+    queryKey: ["message-history"],
+    queryFn: () => api.get(`/ai/messages/thread/${params.threadId}`),
+    enabled: params.threadId !== undefined && state?.text === undefined,
+  });
+
+  console.log(data?.data);
+  
+
 
   return (
     <div className="bg-radial-[at_50%_100%]  from-primary/15 to-white h-screen  w-screen  flex   justify-center">
+      {isLoading && createPortal(
+        <div className='fixed inset-0 bg-black/50 z-50 flex items-center justify-center'>
+          <SpinnerGapIcon className='animate-spin fill-muted/70 size-24' />
+        </div>,
+        document.getElementById("overlay") as HTMLDivElement
+      )
+      }
       <div className='w-[95%] md:w-[760px] lg:w-250 xl:w-270'>
         <div className='relative h-screen w-full'>
           <header className='sticky z-40 mb-6 top-3 left-0 right-0 px-4 py-4 flex items-center justify-between shadow--primary bg-blue-50 rounded-4xl'>
@@ -44,15 +70,39 @@ const AgentChat = () => {
             }}
             className='flex flex-col pt-12 pb-32 gap-4 w-full max-h-[calc(100vh-154px)] overflow-y-auto max-xs:overflow-x-hidden  -me-2 xs:-me-4 pe-2 xs:pe-4 hidden-scroll xs:custom-scroll masking-bottom'
           >
-            {messages.map((msg, index) => (
-              <AgentChatMessageBlock key={`agent_chat_msg_` + index} msg={msg} />
+            {data?.data.map((msg, index) => (
+              <>
+                <AgentChatMessageBlock key={`agent_chat_msg_` + index} msg={{ type: msg.type, content: msg.message, createdAt: new Date(msg.createdAt) }} />
+                {(
+                  msg.type === "ai" &&
+                  msg.wantToField === "appointmentDoctor"
+                ) && <AgentChatSelectDoctorBlock doctors={msg.availableDoctorOptions || []} onSelectDoctor={(dt) => console.log(dt)} />}
+                {(
+                  msg.type === "ai" &&
+                  msg.wantToField === "appointmentDate" &&
+                  msg.appointmentData?.appointmentDoctor
+                  // (msg.appointmentData !== undefined && msg.appointmentData.appointmentDoctor?.trim().length > 0) &&
+                  // Number(msg.appointmentData.sessionDuration) > 0
+
+
+                ) && <AgentChatSelectAppointmentDateBlock doctorId={msg.appointmentData?.appointmentDoctor} onSelectAppointmentDate={(date) => console.log(date)} sessionDuration={msg.appointmentData?.sessionDuration ? +msg.appointmentData?.sessionDuration : 30} />
+                }
+              </>
             ))}
             {/* Loading Message */}
-            <AgentChatMessageBlock isLoading={true} />
+            {/* {isLoading && <AgentChatMessageBlock isLoading={true} />} */}
+            {
+              isLoading && <>
+                <AgentChatMessageBlock isLoading={true} loadingMsgSkeletonConfig={{ type: "human", variant: "all_messages_loading" }} />
+                <AgentChatMessageBlock isLoading={true} loadingMsgSkeletonConfig={{ type: "ai", variant: "all_messages_loading" }} />
+                <AgentChatMessageBlock isLoading={true} loadingMsgSkeletonConfig={{ type: "human", variant: "all_messages_loading" }} />
+                <AgentChatMessageBlock isLoading={true} loadingMsgSkeletonConfig={{ type: "ai", variant: "all_messages_loading" }} />
+              </>
+            }
             {/* Doctor Select  */}
-            <AgentChatSelectDoctorBlock doctors={doctors} onSelectDoctor={(dt) => console.log(dt)} />
+            {/* <AgentChatSelectDoctorBlock doctors={doctors} onSelectDoctor={(dt) => console.log(dt)} /> */}
             {/* Select Appointment Date  */}
-            <AgentChatSelectAppointmentDateBlock scheduledAppointmentDates={scheduledAppointments} onSelectAppointmentDate={(date) => console.log(date)} sessionDuration={20} />
+            {/* <AgentChatSelectAppointmentDateBlock scheduledAppointmentDates={scheduledAppointments} onSelectAppointmentDate={(date) => console.log(date)} sessionDuration={20} /> */}
           </main>
           <div className='absolute bottom-5 left-0 right-0 px-0 md:px-4 w-full z-10'>
             <ChatInput onChange={(e) => setText(e.target.value)} value={text} inputGroupClassname='ps-6 mt-0' />

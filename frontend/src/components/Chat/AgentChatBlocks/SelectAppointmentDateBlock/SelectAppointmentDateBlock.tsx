@@ -4,15 +4,14 @@ import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "framer-motion";
 import { format, setHours, setMinutes } from "date-fns";
 import useMediaQuery from "@/hooks/use-media-query";
-import { memo, useState} from "react";
-import type { ScheduleAppointmentType } from "@/types";
+import { memo, useState } from "react";
 import CustomDateOptions from "./CustomDateOptions";
 import TimeSection from "./TimeSection";
 import CalendarSection from "./CalendarSection";
 
 interface IAgentChatSelectAppointmentDateBlockProps {
     sessionDuration: number,
-    scheduledAppointmentDates: ScheduleAppointmentType[],
+    doctorId: string,
     onSelectAppointmentDate: (date: Date) => void
 }
 
@@ -48,7 +47,7 @@ const SelectCalendarSection = motion.create(CalendarSection);
 
 const AgentChatSelectAppointmentDateBlock = memo(({
     sessionDuration = 30,
-    scheduledAppointmentDates = [],
+    doctorId,
     onSelectAppointmentDate = f => f
 }: IAgentChatSelectAppointmentDateBlockProps) => {
     const [appointmentDate, setAppointmentDate] = useState<Date | undefined>(setHours(setMinutes(new Date(), 0), 0));
@@ -136,8 +135,7 @@ const AgentChatSelectAppointmentDateBlock = memo(({
                                 sessionDuration={sessionDuration}
                                 appointmentDate={appointmentDate}
                                 setAppointmentDate={setAppointmentDate}
-                                scheduledAppointmentDates={scheduledAppointmentDates}
-
+                                doctorId={doctorId}
                             />
                         }
                     </AnimatePresence>

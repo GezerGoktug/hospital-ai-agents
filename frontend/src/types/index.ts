@@ -13,9 +13,44 @@ export type MessageType = {
     createdAt: Date
 }
 
+// probably this will remove
 export type ScheduleAppointmentType = {
     doctor: Pick<DoctorType, "firstName" | "lastName" | "_id">
     duration: number,
     appointmentDate: Date,
     _id: string
+}
+
+
+export type DepartmentType = "DENTIST" | "EYE";
+export type IntentType = "APPOINTMENT" | "GENERAL_INFO";
+
+export interface IAppointmentData {
+    fullname: {
+        firstName: string | null;
+        lastName: string | null;
+    };
+    email: string | null;
+    phoneNumber: string | null;
+    appointmentDoctor: string | null;
+    sessionDuration: number | null;
+    appointmentDate: string | null;
+}
+
+export interface IChatMessage {
+    type: "human" | "ai";
+    message: string;
+    createdAt: string,
+    userIntent?: IntentType | null;
+    department?: DepartmentType | null;
+    isAppointmentProgress?: boolean;
+    isAppointmentProgressFinished?: boolean;
+    isConfirmationSave?: boolean;
+    isQuitProgress?: boolean;
+    isSaveDbError?: boolean;
+    attempt?: number;
+    appointmentDepartment?: DepartmentType | string;
+    wantToField?: string | null;
+    availableDoctorOptions?: DoctorType[];
+    appointmentData?: IAppointmentData;
 }

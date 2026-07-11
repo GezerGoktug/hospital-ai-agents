@@ -4,13 +4,16 @@ import './index.css'
 import App from './App.tsx'
 import { TooltipProvider } from './components/ui/tooltip.tsx'
 import { BrowserRouter } from "react-router-dom";
+import QueryClientProvider from './providers/QueryClientProvider.tsx'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BrowserRouter>
-      <TooltipProvider>
-        <App />
-      </TooltipProvider>
-    </BrowserRouter>
+    <QueryClientProvider>
+      <BrowserRouter>
+        <TooltipProvider>
+          <App />
+        </TooltipProvider>
+      </BrowserRouter>
+    </QueryClientProvider>
   </StrictMode>,
 )

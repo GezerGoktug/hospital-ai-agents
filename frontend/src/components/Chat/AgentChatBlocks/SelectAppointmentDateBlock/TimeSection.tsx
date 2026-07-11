@@ -6,7 +6,14 @@ import { useMemo, type Dispatch, type SetStateAction } from 'react'
 import type { SessionTimeOptionType } from './SelectAppointmentDateBlock';
 import { Button } from '@/components/ui/button';
 import { TIME_OPTION_SETTINGS } from '@/constants';
-import type { ScheduleAppointmentType } from '@/types';
+import { useQuery } from '@tanstack/react-query';
+import api from '@/lib/api';
+import type { IResponse } from '@/types/common.types';
+
+interface IScheduledAppointment {
+    _id: string,
+    appointmentDate: string,
+}
 
 const TimeOption = ({ option, date, setDate }: { option: SessionTimeOptionType, date: Date, setDate: Dispatch<SetStateAction<Date | undefined>> }) => (
     <Button
@@ -36,11 +43,29 @@ interface ITimeSectionProps {
     appointmentDate: Date
     setAppointmentDate: Dispatch<SetStateAction<Date | undefined>>
     sessionDuration: number,
-    scheduledAppointmentDates: ScheduleAppointmentType[],
+    doctorId: string
 }
 
-const TimeSection = ({ appointmentDate, setAppointmentDate, sessionDuration, scheduledAppointmentDates }: ITimeSectionProps) => {
+const TimeSection = ({ appointmentDate, setAppointmentDate, sessionDuration, doctorId }: ITimeSectionProps) => {
+    console.log(doctorId);
+
+    const { data } = useQuery<IResponse<IScheduledAppointment[]>>({
+        queryKey: ["appointments-by-id-with-filter", appointmentDate.toDateString(), doctorId, sessionDuration],
+        queryFn: () => api.get(`/appointments/list/${doctorId}?date=${appointmentDate ? format(appointmentDate, "dd-MM-yyyy") : ''}`),
+        enabled: (doctorId !== null && sessionDuration > 0 && appointmentDate !== undefined)
+    })
+
+    console.log(data);
+    console.log(appointmentDate);
+
+
     const formattedTimeOptions = useMemo(() => {
+        if (!data) {
+            return {
+                morningTimeOptions: [],
+                afternoonTimeOptions: []
+            };
+        }
         const timeOptionDurationInHours = sessionDuration / 60;
 
         const timeOptionCount = Math.floor(
@@ -50,13 +75,14 @@ const TimeSection = ({ appointmentDate, setAppointmentDate, sessionDuration, sch
         const isScheduledTime = (formattedTime: string) => {
             if (!appointmentDate) return false;
 
-            return scheduledAppointmentDates.some(appointment => {
-                const isSameAppointmentDay = isSameDay(appointment.appointmentDate, appointmentDate);
+            return data.data.some(appointment => {
+                const appointmentDateItem = new Date(appointment.appointmentDate);
+                const isSameAppointmentDay = isSameDay(appointmentDateItem, appointmentDate);
 
                 if (!isSameAppointmentDay) return false;
 
                 const formattedAppointmentTime = formatClockAndMinutesTimeFormat(
-                    appointment.appointmentDate
+                    appointmentDateItem
                 );
 
                 return formattedAppointmentTime === formattedTime;
@@ -81,7 +107,7 @@ const TimeSection = ({ appointmentDate, setAppointmentDate, sessionDuration, sch
         const afternoonTimeOptions = sessionTimeOptions.slice(splitIndex);
 
         return { morningTimeOptions, afternoonTimeOptions };
-    }, [sessionDuration, appointmentDate, scheduledAppointmentDates]);
+    }, [sessionDuration, appointmentDate, data]);
     return (
         <div className='max-sm:row-start-1 max-sm:col-start-1 sm:border-s border-primary/20  w-full relative'>
             <div className="sm:h-full">

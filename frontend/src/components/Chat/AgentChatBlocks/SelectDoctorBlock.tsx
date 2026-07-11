@@ -20,53 +20,58 @@ const AgentChatSelectDoctorBlock = memo(({ doctors = [], onSelectDoctor = f => f
                     </div>
                     Select Doctor
                 </h4>
-                <Carousel>
-                    <CarouselContent className='py-1 -ml-1 xs:-ml-2 pe-1'>
-                        {
-                            doctors.map((doctor) => (
-                                <CarouselItem key={`select_doctor_item_` + doctor._id} className='basis-1/2 md:basis-1/3 pl-2 xs:pl-3 pe-1'>
-                                    <div className='shadow--primary p-3 rounded-lg bg-blue-50'>
-                                        <img
-                                            src={doctor.image}
-                                            className='rounded-lg outline-2 outline-primary/20 outline-offset-2 object-cover w-full' alt={doctor.firstName + " " + doctor.lastName}
-                                        />
-                                        <h6 className='mt-3 font-semibold'>
-                                            {doctor.firstName} {doctor.lastName}
-                                        </h6>
-                                        <p className='text-sm'>
-                                            {doctor.jobTitle}
-                                        </p>
-                                        <div className='italic text-sm font-semibold text-third'>
-                                            {doctor.sessionDuration} minutes
+                {doctors.length > 0 ?
+                    <Carousel >
+                        <CarouselContent className='py-1 -ml-1 xs:-ml-2 pe-1'>
+                            {
+                                doctors.map((doctor) => (
+                                    <CarouselItem key={`select_doctor_item_` + doctor._id} className='basis-1/2 md:basis-1/3 pl-2 xs:pl-3 pe-1'>
+                                        <div className='shadow--primary p-3 rounded-lg bg-blue-50'>
+                                            <img
+                                                src={doctor.image}
+                                                className='rounded-lg outline-2 outline-primary/20 outline-offset-2 object-cover w-full' alt={doctor.firstName + " " + doctor.lastName}
+                                            />
+                                            <h6 className='mt-3 font-semibold'>
+                                                {doctor.firstName} {doctor.lastName}
+                                            </h6>
+                                            <p className='text-sm'>
+                                                {doctor.jobTitle}
+                                            </p>
+                                            <div className='italic text-sm font-semibold text-third'>
+                                                {doctor.sessionDuration} minutes
+                                            </div>
+                                            <div className='flex items-center mt-2'>
+                                                <Tooltip>
+                                                    <TooltipTrigger>
+                                                        <Button size="icon-lg" className='bg-third hover:bg-third/90'>
+                                                            <EyeIcon />
+                                                        </Button>
+                                                    </TooltipTrigger>
+                                                    <TooltipContent side='bottom'>
+                                                        <p>View Details</p>
+                                                    </TooltipContent>
+                                                </Tooltip>
+                                                <Button onClick={() => onSelectDoctor(doctor)} size="lg" className='flex-1 font-semibold items-center'>
+                                                    <CursorIcon className='size-4' />
+                                                    <span className='leading-0 text-base'>
+                                                        Select
+                                                    </span>
+                                                </Button>
+                                            </div>
                                         </div>
-                                        <div className='flex items-center mt-2'>
-                                            <Tooltip>
-                                                <TooltipTrigger>
-                                                    <Button size="icon-lg" className='bg-third hover:bg-third/90'>
-                                                        <EyeIcon />
-                                                    </Button>
-                                                </TooltipTrigger>
-                                                <TooltipContent side='bottom'>
-                                                    <p>View Details</p>
-                                                </TooltipContent>
-                                            </Tooltip>
-                                            <Button onClick={() => onSelectDoctor(doctor)} size="lg" className='flex-1 font-semibold items-center'>
-                                                <CursorIcon className='size-4' />
-                                                <span className='leading-0 text-base'>
-                                                    Select
-                                                </span>
-                                            </Button>
-                                        </div>
-                                    </div>
-                                </CarouselItem>
-                            ))
-                        }
-                    </CarouselContent>
-                    <CarouselPrevious size="icon-lg" className='size-10 text-white hover:text-white bg-third hover:bg-third/90 rounded-lg   left-1/24 xs:left-1/2 -bottom-[120%]' />
-                    <CarouselNext size="icon-lg" className='size-10 text-white hover:text-white bg-third hover:bg-third/90  rounded-lg translate-x-12 left-1/24 xs:left-1/2 -bottom-[120%]' />
-                </Carousel>
+                                    </CarouselItem>
+                                ))
+                            }
+                        </CarouselContent>
+                        <CarouselPrevious size="icon-lg" className='size-10 text-white hover:text-white bg-third hover:bg-third/90 rounded-lg   left-1/24 xs:left-1/2 -bottom-[120%]' />
+                        <CarouselNext size="icon-lg" className='size-10 text-white hover:text-white bg-third hover:bg-third/90  rounded-lg translate-x-12 left-1/24 xs:left-1/2 -bottom-[120%]' />
+                    </Carousel>
+                    : <div>
+                        Not found anything doctor
+                    </div>
+                }
             </div>
-        </div>
+        </div >
     );
 });
 
