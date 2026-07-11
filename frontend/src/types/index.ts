@@ -38,7 +38,7 @@ export interface IAppointmentData {
 }
 
 export interface IChatMessage {
-    type: "human" | "ai";
+    type: "human" | "ai" | "system";
     message: string;
     createdAt: string,
     userIntent?: IntentType | null;

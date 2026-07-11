@@ -11,11 +11,19 @@ import api from '@/lib/api';
 import type { IResponse } from '@/types/common.types';
 import type { IChatMessage } from '@/types';
 import { createPortal } from "react-dom"
+import FaqQuestionsBlock from './AgentChatBlocks/FaqQuestionsBlock';
 
 const AgentChat = () => {
   const params = useParams();
   const { state } = useLocation();
   const [text, setText] = useState("");
+  const [messages, setMessages] = useState<IChatMessage[]>([
+    {
+      type: "system",
+      message: "Hello! Welcome to the Metropol City Hospital assistant. 🏥 I can provide you with information about our specialist doctors, treatment methods, and working hours in our Eye and Dentist clinics, or help you quickly schedule an appointment. How would you like me to help you? You can start by choosing one of the sample questions below:",
+      createdAt: (new Date()).toISOString(),
+    }
+  ]);
 
   useEffect(() => {
     if (state?.text) {
@@ -25,14 +33,20 @@ const AgentChat = () => {
 
   console.log("enable =>", params.threadId !== undefined && state?.text === undefined);
 
-  const { data, isLoading } = useQuery<IResponse<IChatMessage[]>>({
+  const { data, isLoading, isSuccess } = useQuery<IResponse<IChatMessage[]>>({
     queryKey: ["message-history"],
     queryFn: () => api.get(`/ai/messages/thread/${params.threadId}`),
     enabled: params.threadId !== undefined && state?.text === undefined,
+
   });
 
-  console.log(data?.data);
-  
+  useEffect(() => {
+    if (isSuccess && !isLoading) {
+      if (data.data.length > 0)
+        setMessages(data.data)
+    }
+
+  }, [data?.data, isSuccess, isLoading])
 
 
   return (
@@ -70,7 +84,7 @@ const AgentChat = () => {
             }}
             className='flex flex-col pt-12 pb-32 gap-4 w-full max-h-[calc(100vh-154px)] overflow-y-auto max-xs:overflow-x-hidden  -me-2 xs:-me-4 pe-2 xs:pe-4 hidden-scroll xs:custom-scroll masking-bottom'
           >
-            {data?.data.map((msg, index) => (
+            {messages.map((msg, index) => (
               <>
                 <AgentChatMessageBlock key={`agent_chat_msg_` + index} msg={{ type: msg.type, content: msg.message, createdAt: new Date(msg.createdAt) }} />
                 {(
@@ -87,6 +101,7 @@ const AgentChat = () => {
 
                 ) && <AgentChatSelectAppointmentDateBlock doctorId={msg.appointmentData?.appointmentDoctor} onSelectAppointmentDate={(date) => console.log(date)} sessionDuration={msg.appointmentData?.sessionDuration ? +msg.appointmentData?.sessionDuration : 30} />
                 }
+                {msg.type === "system" && <FaqQuestionsBlock setText={setText} />}
               </>
             ))}
             {/* Loading Message */}
@@ -99,6 +114,8 @@ const AgentChat = () => {
                 <AgentChatMessageBlock isLoading={true} loadingMsgSkeletonConfig={{ type: "ai", variant: "all_messages_loading" }} />
               </>
             }
+            {/* <AgentChatMessageBlock msg={{ type: "ai", content: "dsdsdsd", createdAt: new Date().toISOString() }} />
+            <FaqQuestionsBlock /> */}
             {/* Doctor Select  */}
             {/* <AgentChatSelectDoctorBlock doctors={doctors} onSelectDoctor={(dt) => console.log(dt)} /> */}
             {/* Select Appointment Date  */}

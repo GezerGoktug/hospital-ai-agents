@@ -92,17 +92,17 @@ const AgentChatMessageBlock = memo(({
     }
 
     return (
-        <div className={`flex ${msg.type === "ai" ? "gap-7" : "gap-3"} mx-2`}>
+        <div className={`flex ${msg.type !== "human" ? "gap-7" : "gap-3"} mx-2`}>
             {
-                msg.type === "ai" &&
+                msg.type !== "human" &&
                 <div className='relative mb-auto z-0'>
                     <img src="/agent.png" className='outline-2 outline-primary  outline-offset-2 size-7 xs:size-9 md:size-12 object-cover object-top rounded-full -z-1' alt="" />
                     <GoogleGeminiIcon className="absolute -left-2 -bottom-2 bg-linear-to-br from-third/90 to-primary backdrop-blur-2xl text-white size-5 md:size-6 p-1 rounded-lg z-10" />
                 </div>
             }
-            <div className={`${msg.type === "ai" ? "" : "ms-auto"} max-w-[95%] xs:max-w-[85%] md:max-w-[75%] lg:max-w-[60%] flex-1 relative z-10`}>
+            <div className={`${msg.type !== "human" ? "" : "ms-auto"} max-w-[95%] xs:max-w-[85%] md:max-w-[75%] lg:max-w-[60%] flex-1 relative z-10`}>
                 {
-                    msg.type === "ai" ? (
+                    msg.type !== "human" ? (
                         <CaretLeftIcon
                             className='absolute -left-[21.5px] scale-y-75 top-1 size-9 -z-10 drop-shadow-[-1.1px_0px_0px_rgba(18,105,255,0.1)] text-blue-50 z-10'
                             weight="fill"
@@ -113,7 +113,7 @@ const AgentChatMessageBlock = memo(({
                             weight="fill" />
                     )
                 }
-                <p className={`${msg.type === "ai"
+                <p className={`${msg.type !== "human"
                     ? "shadow--primary bg-blue-50 text-foreground/70"
                     : "shadow-lg shadow-primary/20 bg-primary text-white w-max ms-auto "
                     } p-3 rounded-xl text-sm md:text-base `}
@@ -124,7 +124,7 @@ const AgentChatMessageBlock = memo(({
                         {msg.content}
                     </ReactMarkdown>
                 </p>
-                <div className={`flex items-center ${msg.type === "ai" ? "ms-3" : "justify-end me-3"} gap-2  mt-1.5`}>
+                <div className={`flex items-center ${msg.type !== "human" ? "ms-3" : "justify-end me-3"} gap-2  mt-1.5`}>
                     <ClockIcon size={15} />
                     <span className='text-sm text-foreground/70'>
                         {formatMessageCreatedDate(msg.createdAt)}

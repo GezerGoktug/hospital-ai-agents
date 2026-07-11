@@ -1,19 +1,12 @@
 import { FAQ_QUESTIONS } from '@/constants';
 import useMediaQuery from '@/hooks/use-media-query';
-import { cn, getRandomNumber } from '@/lib/utils';
+import { cn, getRandomNumber, triggerAutosizeTextArea } from '@/lib/utils';
 import { ArrowCircleLeftIcon, ArrowCircleRightIcon, ArrowSquareRightIcon } from '@phosphor-icons/react';
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from "framer-motion"
 import ChatInput from '@/components/common/ChatInput';
 import { v4 as uuidv4 } from 'uuid';
-
-const triggerAutosizeTextArea = () => {
-    const el = document.getElementById("chatbotInput");
-
-    el?.dispatchEvent(new Event("input", { bubbles: true }))
-
-}
 
 const HeroAgentChat = () => {
     const isMobile = useMediaQuery({ maxWidth: 768 });

@@ -32,3 +32,11 @@ export const formatDecimalHourToTime = (time: number) => {
 };
 
 export const formatClockAndMinutesTimeFormat = (date: Date) => format(date, "HH:mm");
+
+
+export const triggerAutosizeTextArea = () => {
+  const el = document.getElementById("chatbotInput");
+
+  el?.dispatchEvent(new Event("input", { bubbles: true }))
+
+}
