@@ -34,21 +34,6 @@ const AgentChat = () => {
     refetchOnWindowFocus: false
   });
 
-  useEffect(() => {
-    if (isSuccess && !isLoading) {
-      if (data.data.length > 0)
-        setMessages(data.data)
-      else
-        setMessages([
-          {
-            type: "system",
-            message: "Hello! Welcome to the Metropol City Hospital assistant. 🏥 I can provide you with information about our specialist doctors, treatment methods, and working hours in our Eye and Dentist clinics, or help you quickly schedule an appointment. How would you like me to help you? You can start by choosing one of the sample questions below:",
-            createdAt: (new Date()).toISOString(),
-          }
-        ])
-    }
-  }, [data?.data, isSuccess, isLoading]);
-
   const mutation = useMutation<IResponse<IChatMessage & { threadId: string }>, IError, { query: string, threadId: string }>({
     mutationKey: ["send-message"],
     mutationFn: ({ query, threadId }) => api.post("/ai/send", { threadId, query }),
@@ -70,6 +55,30 @@ const AgentChat = () => {
       }
     },
   });
+
+  useEffect(() => {
+    if (params.threadId !== undefined && state?.text.trim().length > 0 && !mutation.isPending) {
+      mutation.mutate({ query: state?.text, threadId: params.threadId });
+    }
+  }, [params.threadId, state?.text])
+
+
+  useEffect(() => {
+    if (isSuccess && !isLoading) {
+      if (data.data.length > 0)
+        setMessages(data.data)
+      else
+        setMessages([
+          {
+            type: "system",
+            message: "Hello! Welcome to the Metropol City Hospital assistant. 🏥 I can provide you with information about our specialist doctors, treatment methods, and working hours in our Eye and Dentist clinics, or help you quickly schedule an appointment. How would you like me to help you? You can start by choosing one of the sample questions below:",
+            createdAt: (new Date()).toISOString(),
+          }
+        ])
+    }
+  }, [data?.data, isSuccess, isLoading]);
+
+
 
   const handleSendMessage = () => {
     if (!params.threadId) {
@@ -96,12 +105,14 @@ const AgentChat = () => {
       <div className='w-[95%] md:w-[760px] lg:w-250 xl:w-270'>
         <div className='relative h-screen w-full'>
           <header className='sticky z-40 mb-6 top-3 left-0 right-0 px-4 py-4 flex items-center justify-between shadow--primary bg-blue-50 rounded-4xl'>
-            <div className='flex items-center gap-2'>
-              <GoogleGeminiIcon className="bg-linear-to-br from-third/90 to-primary backdrop-blur-2xl text-white size-6 xs:size-8 p-1 xs:p-1.5 rounded-lg xs:rounded-xl" />
-              <span className='font-bold text-lg xs:text-xl bg-clip-text text-transparent bg-linear-to-r from-third/90 to-primary'>
-                Hospital Agent
-              </span>
-            </div>
+            <Link to="/support-agent">
+              <div className='flex items-center gap-2'>
+                <GoogleGeminiIcon className="bg-linear-to-br from-third/90 to-primary backdrop-blur-2xl text-white size-6 xs:size-8 p-1 xs:p-1.5 rounded-lg xs:rounded-xl" />
+                <span className='font-bold text-lg xs:text-xl bg-clip-text text-transparent bg-linear-to-r from-third/90 to-primary'>
+                  Hospital Agent
+                </span>
+              </div>
+            </Link>
             <Link to={`/support-agent/chat/${uuidv4()}`}>
               <div className='flex items-center gap-2 cursor-pointer'>
                 <PlusCircleIcon className='text-foreground/90' size={32} weight="fill" />
