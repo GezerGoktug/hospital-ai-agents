@@ -15,6 +15,7 @@ import FaqQuestionsBlock from './AgentChatBlocks/FaqQuestionsBlock';
 import { Button } from '../ui/button';
 import { v4 as uuidv4 } from "uuid";
 import { toast } from 'sonner';
+import { format } from 'date-fns';
 
 const AgentChat = () => {
   const params = useParams();
@@ -26,7 +27,7 @@ const AgentChat = () => {
     if (state?.text) {
       window.history.replaceState({}, document.title);
     }
-  }, [state]);
+  }, [state.text]);
 
   const { data, isLoading, isSuccess, isError, refetch } = useQuery<IResponse<IChatMessage[]>>({
     queryKey: ["message-history", params.threadId],
@@ -58,7 +59,7 @@ const AgentChat = () => {
   });
 
   useEffect(() => {
-    if (params.threadId !== undefined && state?.text.trim().length > 0 && !mutation.isPending) {
+    if (params.threadId !== undefined && state?.text.trim().length > 0 && !mutation.isPending && messages.length === 0) {
       mutation.mutate({ query: state?.text, threadId: params.threadId });
     }
   }, [params.threadId, state?.text])
@@ -163,7 +164,7 @@ const AgentChat = () => {
                 ) && <AgentChatSelectDoctorBlock
                     key={`agent_chat_select_doctor_` + index}
                     doctors={msg.availableDoctorOptions || []}
-                    onSelectDoctor={(dt) => console.log(dt)}
+                    onSelectDoctor={(dt) => setText(dt.firstName + " " + dt.lastName)}
                   />
                 }
                 {(
@@ -174,7 +175,7 @@ const AgentChat = () => {
                 ) && <AgentChatSelectAppointmentDateBlock
                     key={`agent_chat_select_appointment_` + index}
                     doctorId={msg.appointmentData?.appointmentDoctor}
-                    onSelectAppointmentDate={(date) => console.log(date)}
+                    onSelectAppointmentDate={(date) => setText(format(date, "MMMM d, yyyy, 'at' hh:mm a"))}
                     sessionDuration={msg.appointmentData?.sessionDuration ? +msg.appointmentData?.sessionDuration : 30}
                   />
                 }
