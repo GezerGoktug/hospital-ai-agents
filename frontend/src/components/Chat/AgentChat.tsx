@@ -1,5 +1,5 @@
 import { ArrowCounterClockwiseIcon, ChatTeardropDotsIcon, PlusCircleIcon, SpinnerGapIcon, XCircleIcon } from '@phosphor-icons/react';
-import { useLocation, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import ChatInput from '../common/ChatInput';
 import { useEffect, useState } from 'react';
 import { GoogleGeminiIcon } from '../icons';
@@ -13,6 +13,7 @@ import type { IChatMessage } from '@/types';
 import { createPortal } from "react-dom"
 import FaqQuestionsBlock from './AgentChatBlocks/FaqQuestionsBlock';
 import { Button } from '../ui/button';
+import { v4 as uuidv4 } from "uuid";
 
 const AgentChat = () => {
   const params = useParams();
@@ -27,7 +28,7 @@ const AgentChat = () => {
   }, [state]);
 
   const { data, isLoading, isSuccess, isError, refetch } = useQuery<IResponse<IChatMessage[]>>({
-    queryKey: ["message-history"],
+    queryKey: ["message-history", params.threadId],
     queryFn: () => api.get(`/ai/messages/thread/${params.threadId}`),
     enabled: params.threadId !== undefined && state?.text === undefined,
     refetchOnWindowFocus: false
@@ -101,10 +102,12 @@ const AgentChat = () => {
                 Hospital Agent
               </span>
             </div>
-            <div className='flex items-center gap-2 cursor-pointer'>
-              <PlusCircleIcon className='text-foreground/90' size={32} weight="fill" />
-              <span className='max-xs:hidden font-medium'>New Chat</span>
-            </div>
+            <Link to={`/support-agent/chat/${uuidv4()}`}>
+              <div className='flex items-center gap-2 cursor-pointer'>
+                <PlusCircleIcon className='text-foreground/90' size={32} weight="fill" />
+                <span className='max-xs:hidden font-medium'>New Chat</span>
+              </div>
+            </Link>
 
           </header>
           {isError && (
