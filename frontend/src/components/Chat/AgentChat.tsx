@@ -1,4 +1,4 @@
-import { PlusCircleIcon, SpinnerGapIcon } from '@phosphor-icons/react';
+import { ArrowCounterClockwiseIcon, ChatTeardropDotsIcon, PlusCircleIcon, SpinnerGapIcon, XCircleIcon } from '@phosphor-icons/react';
 import { useLocation, useParams } from 'react-router-dom'
 import ChatInput from '../common/ChatInput';
 import { useEffect, useState } from 'react';
@@ -12,6 +12,7 @@ import type { IError, IResponse } from '@/types/common.types';
 import type { IChatMessage } from '@/types';
 import { createPortal } from "react-dom"
 import FaqQuestionsBlock from './AgentChatBlocks/FaqQuestionsBlock';
+import { Button } from '../ui/button';
 
 const AgentChat = () => {
   const params = useParams();
@@ -25,9 +26,7 @@ const AgentChat = () => {
     }
   }, [state]);
 
-  console.log("enable =>", params.threadId !== undefined && state?.text === undefined);
-
-  const { data, isLoading, isSuccess } = useQuery<IResponse<IChatMessage[]>>({
+  const { data, isLoading, isSuccess, isError, refetch } = useQuery<IResponse<IChatMessage[]>>({
     queryKey: ["message-history"],
     queryFn: () => api.get(`/ai/messages/thread/${params.threadId}`),
     enabled: params.threadId !== undefined && state?.text === undefined,
@@ -47,8 +46,6 @@ const AgentChat = () => {
           }
         ])
     }
-    // return () => setMessages([])
-
   }, [data?.data, isSuccess, isLoading]);
 
   const mutation = useMutation<IResponse<IChatMessage & { threadId: string }>, IError, { query: string, threadId: string }>({
@@ -62,8 +59,6 @@ const AgentChat = () => {
       }]);
     },
     onSuccess(data) {
-      console.log(data.data);
-
       setMessages(prv => [...prv, data.data]);
       setText("");
     },
@@ -112,7 +107,23 @@ const AgentChat = () => {
             </div>
 
           </header>
-          <main
+          {isError && (
+            <div className='flex flex-col gap-1 items-center mt-16'>
+              <div className='relative'>
+                <ChatTeardropDotsIcon weight='fill' className='size-36' />
+                <XCircleIcon weight='fill' className='size-16 -right-4 bottom-0 text-destructive absolute' />
+              </div>
+              <h6 className='text-5xl font-bold'>Error</h6>
+              <p className='text-lg text-foreground/70'>
+                An error occurred while retrieving the message history.
+              </p>
+              <Button onClick={() => refetch()} variant="destructive" className='text-lg mt-2 py-5 px-6'>
+                <ArrowCounterClockwiseIcon className='size-5' />
+                Refresh
+              </Button>
+            </div>
+          )}
+          {!isError && <main
             id='chatMessageHistory'
             onScroll={(e) => {
               if (e.currentTarget.scrollTop < 5) {
@@ -126,18 +137,30 @@ const AgentChat = () => {
           >
             {messages.map((msg, index) => (
               <>
-                <AgentChatMessageBlock key={`agent_chat_msg_` + index} msg={{ type: msg.type, content: msg.message, createdAt: new Date(msg.createdAt) }} />
+                <AgentChatMessageBlock
+                  key={`agent_chat_msg_` + index}
+                  msg={{ type: msg.type, content: msg.message, createdAt: new Date(msg.createdAt) }}
+                />
                 {(
                   msg.type === "ai" &&
                   msg.wantToField === "appointmentDoctor"
-                ) && <AgentChatSelectDoctorBlock key={`agent_chat_select_doctor_` + index} doctors={msg.availableDoctorOptions || []} onSelectDoctor={(dt) => console.log(dt)} />}
+                ) && <AgentChatSelectDoctorBlock
+                    key={`agent_chat_select_doctor_` + index}
+                    doctors={msg.availableDoctorOptions || []}
+                    onSelectDoctor={(dt) => console.log(dt)}
+                  />
+                }
                 {(
                   msg.type === "ai" &&
                   msg.wantToField === "appointmentDate" &&
-                  msg.appointmentData?.appointmentDoctor
-                  // (msg.appointmentData !== undefined && msg.appointmentData.appointmentDoctor?.trim().length > 0) &&
-                  // Number(msg.appointmentData.sessionDuration) > 0
-                ) && <AgentChatSelectAppointmentDateBlock key={`agent_chat_select_appointment_` + index} doctorId={msg.appointmentData?.appointmentDoctor} onSelectAppointmentDate={(date) => console.log(date)} sessionDuration={msg.appointmentData?.sessionDuration ? +msg.appointmentData?.sessionDuration : 30} />
+                  (typeof msg.appointmentData?.appointmentDoctor === "string" && msg.appointmentData?.appointmentDoctor.trim().length > 0) &&
+                  Number(msg.appointmentData.sessionDuration) > 0
+                ) && <AgentChatSelectAppointmentDateBlock
+                    key={`agent_chat_select_appointment_` + index}
+                    doctorId={msg.appointmentData?.appointmentDoctor}
+                    onSelectAppointmentDate={(date) => console.log(date)}
+                    sessionDuration={msg.appointmentData?.sessionDuration ? +msg.appointmentData?.sessionDuration : 30}
+                  />
                 }
                 {msg.type === "system" && <FaqQuestionsBlock key={`agent_chat_faq_question_` + index} setText={setText} />}
               </>
@@ -153,13 +176,7 @@ const AgentChat = () => {
                 <AgentChatMessageBlock isLoading={true} loadingMsgSkeletonConfig={{ type: "ai", variant: "all_messages_loading" }} />
               </>
             }
-            {/* <AgentChatMessageBlock msg={{ type: "ai", content: "dsdsdsd", createdAt: new Date().toISOString() }} />
-            <FaqQuestionsBlock /> */}
-            {/* Doctor Select  */}
-            {/* <AgentChatSelectDoctorBlock doctors={doctors} onSelectDoctor={(dt) => console.log(dt)} /> */}
-            {/* Select Appointment Date  */}
-            {/* <AgentChatSelectAppointmentDateBlock scheduledAppointmentDates={scheduledAppointments} onSelectAppointmentDate={(date) => console.log(date)} sessionDuration={20} /> */}
-          </main>
+          </main>}
           <div className='absolute bottom-5 left-0 right-0 px-0 md:px-4 w-full z-10'>
             <ChatInput
               id='chatbotInput'
