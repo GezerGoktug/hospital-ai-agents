@@ -282,9 +282,10 @@ class HospitalSupportAgent {
 
 
         return {
+            type: "ai",
             message: parsedData.message,
             createdAt: lastMessage.additional_kwargs?.createdAt,
-            appointmentInfos: result.appointmentInfos,
+            ...result?.appointmentInfos,
             threadId
         }
     }

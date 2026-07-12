@@ -8,7 +8,7 @@ export type DoctorType = {
 }
 
 export type MessageType = {
-    type: "ai" | "human"
+    type: "ai" | "human" | "system"
     content: string,
     createdAt: Date
 }

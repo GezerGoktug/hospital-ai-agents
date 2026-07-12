@@ -6,9 +6,9 @@ import { GoogleGeminiIcon } from '../icons';
 import AgentChatSelectAppointmentDateBlock from './AgentChatBlocks/SelectAppointmentDateBlock/SelectAppointmentDateBlock';
 import AgentChatSelectDoctorBlock from './AgentChatBlocks/SelectDoctorBlock';
 import AgentChatMessageBlock from './AgentChatBlocks/MessageBlock';
-import { useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery } from "@tanstack/react-query"
 import api from '@/lib/api';
-import type { IResponse } from '@/types/common.types';
+import type { IError, IResponse } from '@/types/common.types';
 import type { IChatMessage } from '@/types';
 import { createPortal } from "react-dom"
 import FaqQuestionsBlock from './AgentChatBlocks/FaqQuestionsBlock';
@@ -17,13 +17,7 @@ const AgentChat = () => {
   const params = useParams();
   const { state } = useLocation();
   const [text, setText] = useState("");
-  const [messages, setMessages] = useState<IChatMessage[]>([
-    {
-      type: "system",
-      message: "Hello! Welcome to the Metropol City Hospital assistant. 🏥 I can provide you with information about our specialist doctors, treatment methods, and working hours in our Eye and Dentist clinics, or help you quickly schedule an appointment. How would you like me to help you? You can start by choosing one of the sample questions below:",
-      createdAt: (new Date()).toISOString(),
-    }
-  ]);
+  const [messages, setMessages] = useState<IChatMessage[]>([]);
 
   useEffect(() => {
     if (state?.text) {
@@ -37,17 +31,62 @@ const AgentChat = () => {
     queryKey: ["message-history"],
     queryFn: () => api.get(`/ai/messages/thread/${params.threadId}`),
     enabled: params.threadId !== undefined && state?.text === undefined,
-
+    refetchOnWindowFocus: false
   });
 
   useEffect(() => {
     if (isSuccess && !isLoading) {
       if (data.data.length > 0)
         setMessages(data.data)
+      else
+        setMessages([
+          {
+            type: "system",
+            message: "Hello! Welcome to the Metropol City Hospital assistant. 🏥 I can provide you with information about our specialist doctors, treatment methods, and working hours in our Eye and Dentist clinics, or help you quickly schedule an appointment. How would you like me to help you? You can start by choosing one of the sample questions below:",
+            createdAt: (new Date()).toISOString(),
+          }
+        ])
     }
+    // return () => setMessages([])
 
-  }, [data?.data, isSuccess, isLoading])
+  }, [data?.data, isSuccess, isLoading]);
 
+  const mutation = useMutation<IResponse<IChatMessage & { threadId: string }>, IError, { query: string, threadId: string }>({
+    mutationKey: ["send-message"],
+    mutationFn: ({ query, threadId }) => api.post("/ai/send", { threadId, query }),
+    onMutate({ query }) {
+      setMessages(prv => [...prv, {
+        type: "human",
+        message: query,
+        createdAt: new Date().toISOString()
+      }]);
+    },
+    onSuccess(data) {
+      console.log(data.data);
+
+      setMessages(prv => [...prv, data.data]);
+      setText("");
+    },
+    onError(error) {
+      const errorMessage = error.response?.data.error.errorMessage;
+      if (typeof errorMessage === "string") {
+        console.log("send msg error => ", errorMessage);
+      }
+    },
+  });
+
+  const handleSendMessage = () => {
+    if (!params.threadId) {
+      return;
+    }
+    if (text.trim().length < 2) {
+      return;
+    }
+    mutation.mutate({ query: text, threadId: params.threadId });
+    setTimeout(() => {
+      document.getElementById("chatMessageHistoryEnd")?.scrollIntoView({ behavior: "smooth" });
+    }, 10);
+  }
 
   return (
     <div className="bg-radial-[at_50%_100%]  from-primary/15 to-white h-screen  w-screen  flex   justify-center">
@@ -74,6 +113,7 @@ const AgentChat = () => {
 
           </header>
           <main
+            id='chatMessageHistory'
             onScroll={(e) => {
               if (e.currentTarget.scrollTop < 5) {
                 e.currentTarget.classList.remove("masking-top")
@@ -90,22 +130,21 @@ const AgentChat = () => {
                 {(
                   msg.type === "ai" &&
                   msg.wantToField === "appointmentDoctor"
-                ) && <AgentChatSelectDoctorBlock doctors={msg.availableDoctorOptions || []} onSelectDoctor={(dt) => console.log(dt)} />}
+                ) && <AgentChatSelectDoctorBlock key={`agent_chat_select_doctor_` + index} doctors={msg.availableDoctorOptions || []} onSelectDoctor={(dt) => console.log(dt)} />}
                 {(
                   msg.type === "ai" &&
                   msg.wantToField === "appointmentDate" &&
                   msg.appointmentData?.appointmentDoctor
                   // (msg.appointmentData !== undefined && msg.appointmentData.appointmentDoctor?.trim().length > 0) &&
                   // Number(msg.appointmentData.sessionDuration) > 0
-
-
-                ) && <AgentChatSelectAppointmentDateBlock doctorId={msg.appointmentData?.appointmentDoctor} onSelectAppointmentDate={(date) => console.log(date)} sessionDuration={msg.appointmentData?.sessionDuration ? +msg.appointmentData?.sessionDuration : 30} />
+                ) && <AgentChatSelectAppointmentDateBlock key={`agent_chat_select_appointment_` + index} doctorId={msg.appointmentData?.appointmentDoctor} onSelectAppointmentDate={(date) => console.log(date)} sessionDuration={msg.appointmentData?.sessionDuration ? +msg.appointmentData?.sessionDuration : 30} />
                 }
-                {msg.type === "system" && <FaqQuestionsBlock setText={setText} />}
+                {msg.type === "system" && <FaqQuestionsBlock key={`agent_chat_faq_question_` + index} setText={setText} />}
               </>
             ))}
             {/* Loading Message */}
-            {/* {isLoading && <AgentChatMessageBlock isLoading={true} />} */}
+            {mutation.isPending && <AgentChatMessageBlock isLoading={true} />}
+            <div id='chatMessageHistoryEnd' />
             {
               isLoading && <>
                 <AgentChatMessageBlock isLoading={true} loadingMsgSkeletonConfig={{ type: "human", variant: "all_messages_loading" }} />
@@ -122,7 +161,14 @@ const AgentChat = () => {
             {/* <AgentChatSelectAppointmentDateBlock scheduledAppointmentDates={scheduledAppointments} onSelectAppointmentDate={(date) => console.log(date)} sessionDuration={20} /> */}
           </main>
           <div className='absolute bottom-5 left-0 right-0 px-0 md:px-4 w-full z-10'>
-            <ChatInput onChange={(e) => setText(e.target.value)} value={text} inputGroupClassname='ps-6 mt-0' />
+            <ChatInput
+              id='chatbotInput'
+              isLoading={mutation.isPending}
+              onChange={(e) => setText(e.target.value)}
+              value={text}
+              inputGroupClassname='ps-6 mt-0'
+              onSend={() => handleSendMessage()}
+            />
           </div>
         </div>
 

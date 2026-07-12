@@ -8,7 +8,7 @@ import rehypeSanitize from 'rehype-sanitize';
 
 interface IAgentChatMessageBlockProps {
     isLoading?: boolean
-    msg?: MessageType | Record<string, never>,
+    msg?: MessageType,
     loadingMsgSkeletonConfig?: {
         variant: "waiting_ai_message" | "all_messages_loading",
         type?: "ai" | "human"
@@ -17,7 +17,7 @@ interface IAgentChatMessageBlockProps {
 
 
 const AgentChatMessageBlock = memo(({
-    msg = {},
+    msg,
     loadingMsgSkeletonConfig = {
         variant: "waiting_ai_message",
     },
@@ -89,6 +89,10 @@ const AgentChatMessageBlock = memo(({
             )
         }
 
+    }
+
+    if (!msg) {
+        return null
     }
 
     return (

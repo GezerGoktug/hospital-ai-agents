@@ -1,16 +1,17 @@
-import { useRef, type ChangeEvent, type TextareaHTMLAttributes } from 'react'
+import { useRef, type ChangeEvent, type KeyboardEvent, type TextareaHTMLAttributes } from 'react'
 import { InputGroup, InputGroupAddon, InputGroupTextarea } from '../ui/input-group'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip';
 import { Button } from '../ui/button';
 import { MicrophoneIcon, PaperPlaneRightIcon } from '@phosphor-icons/react';
-import { cn } from '@/lib/utils';
+import { cn, triggerAutosizeTextArea } from '@/lib/utils';
 
 interface IChatInputProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
     inputGroupClassname?: string,
-    onSend?: () => void
+    onSend?: () => void,
+    isLoading?: boolean
 }
 
-const ChatInput = ({ inputGroupClassname, className, onInput, onSend = () => {}, ...props }: IChatInputProps) => {
+const ChatInput = ({ isLoading = false, inputGroupClassname, className, onInput, onSend = () => { }, ...props }: IChatInputProps) => {
     const inputGroupRef = useRef<HTMLDivElement | null>(null);
 
     const handleInputChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
@@ -39,6 +40,26 @@ const ChatInput = ({ inputGroupClassname, className, onInput, onSend = () => {},
             onInput(e);
 
     }
+
+    const handleClickEnterKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+        
+        if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            onSend();
+        }
+        if (e.key === 'Enter' && e.shiftKey) {
+            e.preventDefault();
+
+            const start = e.currentTarget.selectionStart;
+            const end = e.currentTarget.selectionEnd;
+            const value = e.currentTarget.value;
+
+            e.currentTarget.value = value.substring(0, start) + "\n" + value.substring(end);
+            e.currentTarget.selectionStart = e.currentTarget.selectionEnd = start + 1;
+            triggerAutosizeTextArea();
+        }
+    }
+
     return (
         <InputGroup
             ref={inputGroupRef}
@@ -49,7 +70,9 @@ const ChatInput = ({ inputGroupClassname, className, onInput, onSend = () => {},
         >
             <div className='contents'>
                 <InputGroupTextarea
+                    disabled={isLoading}
                     onInput={handleInputChange}
+                    onKeyDown={handleClickEnterKey}
                     rows={1}
                     placeholder="I want to appointment at Dentist Department"
                     className={
@@ -64,7 +87,7 @@ const ChatInput = ({ inputGroupClassname, className, onInput, onSend = () => {},
                     <div>
                         <Tooltip>
                             <TooltipTrigger>
-                                <Button variant="default" size="icon" className="bg-transparent hover:bg-transparent rounded-full size-10 lg:size-12   cursor-pointer">
+                                <Button disabled={isLoading} variant="default" size="icon" className="bg-transparent hover:bg-transparent rounded-full size-10 lg:size-12   cursor-pointer">
                                     <MicrophoneIcon className="text-foreground/70 size-5 lg:size-6" />
                                 </Button>
                             </TooltipTrigger>
@@ -74,7 +97,7 @@ const ChatInput = ({ inputGroupClassname, className, onInput, onSend = () => {},
                         </Tooltip>
                         <Tooltip>
                             <TooltipTrigger>
-                                <Button onClick={() => onSend()} variant="default" size="icon" className="rounded-full size-10 lg:size-12 cursor-pointer">
+                                <Button disabled={isLoading} onClick={() => onSend()} variant="default" size="icon" className="rounded-full size-10 lg:size-12 cursor-pointer">
                                     <PaperPlaneRightIcon className="text-background  size-5 lg:size-6" />
                                 </Button>
                             </TooltipTrigger>

@@ -5,6 +5,10 @@ import { createError } from "../../../shared/utils/error";
 
 export const sendMessageChatbot = async (req: Request, res: Response) => {
     const { query, threadId } = req.body;
+    if (query.trim().length < 2) {
+        ResponseHandler.error(res, 200, createError<string>(req, "Query field must be least 2 character length."));
+        return;
+    }
     try {
         const response = await AiService.sendMessageChatbot(query, threadId);
         ResponseHandler.success(res, 200, response);
