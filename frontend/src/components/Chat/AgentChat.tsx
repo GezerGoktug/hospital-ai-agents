@@ -14,6 +14,7 @@ import { createPortal } from "react-dom"
 import FaqQuestionsBlock from './AgentChatBlocks/FaqQuestionsBlock';
 import { Button } from '../ui/button';
 import { v4 as uuidv4 } from "uuid";
+import { toast } from 'sonner';
 
 const AgentChat = () => {
   const params = useParams();
@@ -51,7 +52,7 @@ const AgentChat = () => {
     onError(error) {
       const errorMessage = error.response?.data.error.errorMessage;
       if (typeof errorMessage === "string") {
-        console.log("send msg error => ", errorMessage);
+        toast.error("Error occurred when sending message to agent: " + errorMessage, { position: "bottom-right" })
       }
     },
   });
@@ -85,6 +86,7 @@ const AgentChat = () => {
       return;
     }
     if (text.trim().length < 2) {
+      toast.error("Text field must be least 2 character length.", { position: "bottom-right" })
       return;
     }
     mutation.mutate({ query: text, threadId: params.threadId });

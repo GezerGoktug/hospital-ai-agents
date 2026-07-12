@@ -7,6 +7,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from "framer-motion"
 import ChatInput from '@/components/common/ChatInput';
 import { v4 as uuidv4 } from 'uuid';
+import { toast } from 'sonner';
 
 const HeroAgentChat = () => {
     const isMobile = useMediaQuery({ maxWidth: 768 });
@@ -51,7 +52,13 @@ const HeroAgentChat = () => {
                     onChange={(e) => setText(e.target.value)}
                     id='chatbotInput'
                     value={text}
-                    onSend={() => navigate(`chat/${uuidv4()}`, { state: { text } })}
+                    onSend={() => {
+                        if (text.trim().length < 2) {
+                            toast.error("Text field must be least 2 character length.", { position: "bottom-right" })
+                            return;
+                        }
+                        navigate(`chat/${uuidv4()}`, { state: { text } })
+                    }}
                 />
             </motion.div>
             <div className="mt-4 xs:mt-6 space-y-4">
@@ -64,7 +71,7 @@ const HeroAgentChat = () => {
                             setText(question)
                             setTimeout(() => {
                                 triggerAutosizeTextArea()
-                            },1)
+                            }, 1)
                         }}
                         className="cursor-pointer shadow-sm flex justify-between items-center text-foreground/70 bg-linear-to-r from-foreground/4 text-xs xs:text-sm font-medium to-foreground/8 ps-5 py-1.5 rounded-xl pe-3">
                         <span className="flex-1">{question}</span>
