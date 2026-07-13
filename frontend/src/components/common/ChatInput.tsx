@@ -86,7 +86,7 @@ const ChatInput = ({ isLoading = false, inputGroupClassname, className, onInput,
                 <InputGroupAddon align="inline-end" className="z-10 py-0 pe-1!"  >
                     <div>
                         <Tooltip>
-                            <TooltipTrigger>
+                            <TooltipTrigger asChild>
                                 <Button disabled={isLoading} variant="default" size="icon" className="bg-transparent hover:bg-transparent rounded-full size-10 lg:size-12   cursor-pointer">
                                     <MicrophoneIcon className="text-foreground/70 size-5 lg:size-6" />
                                 </Button>
@@ -96,7 +96,7 @@ const ChatInput = ({ isLoading = false, inputGroupClassname, className, onInput,
                             </TooltipContent>
                         </Tooltip>
                         <Tooltip>
-                            <TooltipTrigger>
+                            <TooltipTrigger asChild>
                                 <Button disabled={isLoading} onClick={() => onSend()} variant="default" size="icon" className="rounded-full size-10 lg:size-12 cursor-pointer">
                                     <PaperPlaneRightIcon className="text-background  size-5 lg:size-6" />
                                 </Button>

@@ -65,8 +65,9 @@ const HeroAgentChat = () => {
                 {FAQ_QUESTIONS.slice(
                     isMobile ? randomQuestion + activeRandomQuestion - 1 : randomQuestion,
                     isMobile ? randomQuestion + activeRandomQuestion : randomQuestion + 3
-                ).map((question) => (
+                ).map((question, index) => (
                     <div
+                        key={`faq_question_${index}`}
                         onClick={() => {
                             setText(question)
                             setTimeout(() => {
