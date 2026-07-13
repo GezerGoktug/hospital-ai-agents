@@ -1,17 +1,22 @@
-import { useRef, type ChangeEvent, type KeyboardEvent, type TextareaHTMLAttributes } from 'react'
+import { useEffect, useRef, type ChangeEvent, type Dispatch, type KeyboardEvent, type SetStateAction, type TextareaHTMLAttributes } from 'react'
 import { InputGroup, InputGroupAddon, InputGroupTextarea } from '../ui/input-group'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip';
 import { Button } from '../ui/button';
-import { MicrophoneIcon, PaperPlaneRightIcon } from '@phosphor-icons/react';
+import { MicrophoneIcon, PaperPlaneRightIcon, SquareIcon } from '@phosphor-icons/react';
 import { cn, triggerAutosizeTextArea } from '@/lib/utils';
+import { useSpeechRecognition } from '@/hooks/use-speech-recognition';
+import { toast } from 'sonner';
 
 interface IChatInputProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
     inputGroupClassname?: string,
     onSend?: () => void,
-    isLoading?: boolean
+    isLoading?: boolean,
+    setText?: Dispatch<SetStateAction<string>>
+    text?: string
 }
 
-const ChatInput = ({ isLoading = false, inputGroupClassname, className, onInput, onSend = () => { }, ...props }: IChatInputProps) => {
+const ChatInput = ({ isLoading = false, text, setText, inputGroupClassname, className, onInput, onSend = () => { }, ...props }: IChatInputProps) => {
+    const { startListening, stopListening, speechData, isListening, error } = useSpeechRecognition(text || "");
     const inputGroupRef = useRef<HTMLDivElement | null>(null);
 
     const handleInputChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
@@ -42,7 +47,7 @@ const ChatInput = ({ isLoading = false, inputGroupClassname, className, onInput,
     }
 
     const handleClickEnterKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-        
+
         if (e.key === "Enter" && !e.shiftKey) {
             e.preventDefault();
             onSend();
@@ -60,6 +65,35 @@ const ChatInput = ({ isLoading = false, inputGroupClassname, className, onInput,
         }
     }
 
+    useEffect(() => {
+        if (speechData && isListening && setText) {
+            setText(speechData)
+        }
+    }, [speechData, isListening])
+
+    useEffect(() => {
+        if (error)
+            toast.error(error)
+
+    }, [error])
+
+    useEffect(() => {
+        if (speechData !== undefined && isListening) {
+            setTimeout(() => {
+                triggerAutosizeTextArea()
+            }, 10)
+        }
+    }, [speechData, isListening]);
+
+    const handleClickVoiceButton = () => {
+        if (isListening) {
+            stopListening();
+        }
+        else {
+            startListening();
+        }
+    }
+
     return (
         <InputGroup
             ref={inputGroupRef}
@@ -73,6 +107,11 @@ const ChatInput = ({ isLoading = false, inputGroupClassname, className, onInput,
                     disabled={isLoading}
                     onInput={handleInputChange}
                     onKeyDown={handleClickEnterKey}
+                    onChange={(e) => {
+                        if (setText)
+                            setText(e.target.value);
+                    }}
+                    value={text}
                     rows={1}
                     placeholder="I want to appointment at Dentist Department"
                     className={
@@ -87,8 +126,8 @@ const ChatInput = ({ isLoading = false, inputGroupClassname, className, onInput,
                     <div>
                         <Tooltip>
                             <TooltipTrigger asChild>
-                                <Button disabled={isLoading} variant="default" size="icon" className="bg-transparent hover:bg-transparent rounded-full size-10 lg:size-12   cursor-pointer">
-                                    <MicrophoneIcon className="text-foreground/70 size-5 lg:size-6" />
+                                <Button onClick={() => handleClickVoiceButton()} disabled={isLoading} variant="default" size="icon" className="bg-transparent hover:bg-transparent rounded-full size-10 lg:size-12   cursor-pointer">
+                                    {isListening ? <SquareIcon weight='fill' className="text-foreground size-5 lg:size-6" /> : <MicrophoneIcon className="text-foreground/70 size-5 lg:size-6" />}
                                 </Button>
                             </TooltipTrigger>
                             <TooltipContent side="bottom">

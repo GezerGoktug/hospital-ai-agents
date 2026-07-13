@@ -198,8 +198,8 @@ const AgentChat = () => {
             <ChatInput
               id='chatbotInput'
               isLoading={mutation.isPending}
-              onChange={(e) => setText(e.target.value)}
-              value={text}
+              setText={setText}
+              text={text}
               inputGroupClassname='ps-6 mt-0'
               onSend={() => handleSendMessage()}
             />

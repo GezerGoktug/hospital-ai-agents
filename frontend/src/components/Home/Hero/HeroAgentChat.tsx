@@ -49,7 +49,8 @@ const HeroAgentChat = () => {
                 className={cn(isTyping ? "fixed bottom-2 left-[2.5%] w-[95%]" : "relative bottom-auto left-auto")}
             >
                 <ChatInput
-                    onChange={(e) => setText(e.target.value)}
+                    setText={setText}
+                    text={text}
                     id='chatbotInput'
                     value={text}
                     onSend={() => {
