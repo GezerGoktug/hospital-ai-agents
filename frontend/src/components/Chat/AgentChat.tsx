@@ -6,7 +6,7 @@ import { GoogleGeminiIcon } from '../icons';
 import AgentChatSelectAppointmentDateBlock from './AgentChatBlocks/SelectAppointmentDateBlock/SelectAppointmentDateBlock';
 import AgentChatSelectDoctorBlock from './AgentChatBlocks/SelectDoctorBlock';
 import AgentChatMessageBlock from './AgentChatBlocks/MessageBlock';
-import { useMutation, useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import api from '@/lib/api';
 import type { IError, IResponse } from '@/types/common.types';
 import type { IChatMessage } from '@/types';
@@ -16,8 +16,10 @@ import { Button } from '../ui/button';
 import { v4 as uuidv4 } from "uuid";
 import { toast } from 'sonner';
 import { format } from 'date-fns';
+import AppointmentProgressPopover from './AppointmentProgressPopover';
 
 const AgentChat = () => {
+  const queryClient = useQueryClient();
   const params = useParams();
   const { state } = useLocation();
   const [text, setText] = useState("");
@@ -27,9 +29,9 @@ const AgentChat = () => {
     if (state?.text) {
       window.history.replaceState({}, document.title);
     }
-  }, [state.text]);
+  }, [state?.text]);
 
-  const { data, isLoading, isSuccess, isError, refetch } = useQuery<IResponse<IChatMessage[]>>({
+  const { data, isSuccess, isError, isLoading, refetch } = useQuery<IResponse<IChatMessage[]>>({
     queryKey: ["message-history", params.threadId],
     queryFn: () => api.get(`/ai/messages/thread/${params.threadId}`),
     enabled: params.threadId !== undefined && state?.text === undefined,
@@ -49,12 +51,17 @@ const AgentChat = () => {
     onSuccess(data) {
       setMessages(prv => [...prv, data.data]);
       setText("");
+      setTimeout(() =>{
+        document.getElementById("chatbotInput")?.focus();
+      },10)
+      queryClient.invalidateQueries({ queryKey: ["appointment-progress"] });
     },
     onError(error) {
       const errorMessage = error.response?.data.error.errorMessage;
       if (typeof errorMessage === "string") {
         toast.error("Error occurred when sending message to agent: " + errorMessage, { position: "bottom-right" })
       }
+      document.getElementById("chatbotInput")?.focus();
     },
   });
 
@@ -193,7 +200,9 @@ const AgentChat = () => {
                 <AgentChatMessageBlock isLoading={true} loadingMsgSkeletonConfig={{ type: "ai", variant: "all_messages_loading" }} />
               </>
             }
-          </main>}
+          </main>
+          }
+          <AppointmentProgressPopover />
           <div className='absolute bottom-5 left-0 right-0 px-0 md:px-4 w-full z-10'>
             <ChatInput
               id='chatbotInput'

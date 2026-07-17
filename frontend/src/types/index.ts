@@ -37,12 +37,7 @@ export interface IAppointmentData {
     appointmentDate: string | null;
 }
 
-export interface IChatMessage {
-    type: "human" | "ai" | "system";
-    message: string;
-    createdAt: string,
-    userIntent?: IntentType | null;
-    department?: DepartmentType | null;
+export interface IAppointmentInfos {
     isAppointmentProgress?: boolean;
     isAppointmentProgressFinished?: boolean;
     isConfirmationSave?: boolean;
@@ -53,4 +48,12 @@ export interface IChatMessage {
     wantToField?: string | null;
     availableDoctorOptions?: DoctorType[];
     appointmentData?: IAppointmentData;
+}
+
+export interface IChatMessage extends IAppointmentInfos {
+    type: "human" | "ai" | "system";
+    message: string;
+    createdAt: string,
+    userIntent?: IntentType | null;
+    department?: DepartmentType | null;
 }
