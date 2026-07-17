@@ -23,3 +23,8 @@ export const getMessageHistory = async (req: Request, res: Response) => {
     const threadId = req.params.threadId as string;
     ResponseHandler.success(res, 200, await AiService.getMessageHistory(threadId));
 }
+
+export const getAgentCurrentState = async (req: Request, res: Response) => {
+    const threadId = req.params.threadId as string;
+    ResponseHandler.success(res, 200, await AiService.getCurrentState(threadId));
+}

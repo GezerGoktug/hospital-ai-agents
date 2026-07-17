@@ -238,6 +238,17 @@ class HospitalSupportAgent {
         return formattedMessages;
     }
 
+    public static async getCurrentState(threadId: string) {
+        if (!this.workflow && !this.GraphState) {
+            this.initializeWorkflow();
+        }
+
+        const app = this.workflow.compile({ checkpointer: this.memorySaver });
+        const currentState = await app.getState({ configurable: { thread_id: threadId } });
+
+        return { ...currentState?.values.appointmentInfos };
+    }
+
 
     public static async callAgent(query: string, threadId: string) {
         if (!this.workflow && !this.GraphState) {
@@ -262,9 +273,6 @@ class HospitalSupportAgent {
                 threadId
             };
         }
-
-
-
 
         const lastMessage = result.messages[result.messages.length - 1];
 
