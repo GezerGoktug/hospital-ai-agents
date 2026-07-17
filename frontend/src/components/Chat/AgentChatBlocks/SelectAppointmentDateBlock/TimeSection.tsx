@@ -2,7 +2,7 @@ import { Badge } from '@/components/ui/badge'
 import { cn, formatClockAndMinutesTimeFormat, formatDecimalHourToTime, getHoursFromDecimalHour, getMinutesFromDecimalHour } from '@/lib/utils';
 import { CalendarXIcon, CheckCircleIcon, ClockIcon, DotOutlineIcon } from '@phosphor-icons/react'
 import { format, isSameDay, setHours, setMinutes } from 'date-fns'
-import { useMemo, type Dispatch, type SetStateAction } from 'react'
+import { forwardRef, useMemo, type Dispatch, type SetStateAction } from 'react'
 import type { SessionTimeOptionType } from './SelectAppointmentDateBlock';
 import { Button } from '@/components/ui/button';
 import { TIME_OPTION_SETTINGS } from '@/constants';
@@ -46,18 +46,12 @@ interface ITimeSectionProps {
     doctorId: string
 }
 
-const TimeSection = ({ appointmentDate, setAppointmentDate, sessionDuration, doctorId }: ITimeSectionProps) => {
-    console.log(doctorId);
-
+const TimeSection = forwardRef<HTMLDivElement, ITimeSectionProps>(({ appointmentDate, setAppointmentDate, sessionDuration, doctorId }, ref) => {
     const { data } = useQuery<IResponse<IScheduledAppointment[]>>({
         queryKey: ["appointments-by-id-with-filter", appointmentDate.toDateString(), doctorId, sessionDuration],
         queryFn: () => api.get(`/appointments/list/${doctorId}?date=${appointmentDate ? format(appointmentDate, "dd-MM-yyyy") : ''}`),
         enabled: (doctorId !== null && sessionDuration > 0 && appointmentDate !== undefined)
     })
-
-    console.log(data);
-    console.log(appointmentDate);
-
 
     const formattedTimeOptions = useMemo(() => {
         if (!data) {
@@ -109,7 +103,7 @@ const TimeSection = ({ appointmentDate, setAppointmentDate, sessionDuration, doc
         return { morningTimeOptions, afternoonTimeOptions };
     }, [sessionDuration, appointmentDate, data]);
     return (
-        <div className='max-sm:row-start-1 max-sm:col-start-1 sm:border-s border-primary/20  w-full relative'>
+        <div ref={ref} className='max-sm:row-start-1 max-sm:col-start-1 sm:border-s border-primary/20  w-full relative'>
             <div className="sm:h-full">
                 <div className='px-4 flex justify-between items-center  sm:sticky top-0 left-0 right-0 bg-blue-50 max-sm:rounded-t-lg rounded-se-lg border-b border-primary/20'>
                     <h4 className='flex items-center gap-3 mb-3 font-bold mt-3 text-third'>
@@ -162,5 +156,5 @@ const TimeSection = ({ appointmentDate, setAppointmentDate, sessionDuration, doc
         </div>
     )
 }
-
+)
 export default TimeSection

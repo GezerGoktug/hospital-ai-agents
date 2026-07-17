@@ -1,13 +1,14 @@
 import { Calendar } from '@/components/ui/calendar';
+import { forwardRef } from 'react';
 
 interface ICalendarSectionProps {
     appointmentDate: Date
     handleSetDate: (date: Date | undefined) => void
 }
 
-const CalendarSection = ({ handleSetDate, appointmentDate }: ICalendarSectionProps) => {
+const CalendarSection = forwardRef<HTMLDivElement, ICalendarSectionProps>(({ handleSetDate, appointmentDate }, ref) => {
     return (
-        <div className='max-sm:row-start-1 max-sm:col-start-1'>
+        <div ref={ref} className='max-sm:row-start-1 max-sm:col-start-1'>
             <Calendar
                 mode="single"
                 selected={appointmentDate}
@@ -24,6 +25,6 @@ const CalendarSection = ({ handleSetDate, appointmentDate }: ICalendarSectionPro
             />
         </div>
     )
-}
+})
 
 export default CalendarSection
