@@ -160,7 +160,7 @@ const AgentChat = () => {
             }}
             className='flex flex-col pt-12 pb-32 gap-4 w-full max-h-[calc(100vh-154px)] overflow-y-auto max-xs:overflow-x-hidden  -me-2 xs:-me-4 pe-2 xs:pe-4 hidden-scroll xs:custom-scroll masking-bottom'
           >
-            {messages.map((msg, index) => (
+            {!isLoading && messages.map((msg, index) => (
               <Fragment key={`agent_chat_fragment_${index}`}>
                 <AgentChatMessageBlock
                   msg={{ type: msg.type, content: msg.message, createdAt: new Date(msg.createdAt) }}
