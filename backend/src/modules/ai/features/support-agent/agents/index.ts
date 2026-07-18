@@ -7,7 +7,6 @@ import {
 import ClassifierAgent from "./sub-agents/classifierAgent";
 import { ToolNode } from "@langchain/langgraph/prebuilt";
 import { parseAgentJSONContent } from "../../../utils";
-import AgentRouter from "./nodes/agentRouter";
 import AppointmentAgent from "./sub-agents/appointmentAgent";
 import AppointmentSaveDb from "./nodes/appointmentSaveDb";
 import SyncGoogleCalendar from "./nodes/syncGoogleCalendar";
@@ -117,6 +116,19 @@ class Workflow {
         })
     }
 
+    private agentRouter(state: typeof this.GraphState.State) {
+        if (state.department) {
+            if (state.userIntent === "GENERAL_INFO")
+                return "departmentBriefLookupAgent";
+            else if (state.userIntent === "APPOINTMENT")
+                return "appointmentAgent";
+            else
+                return END;
+        }
+        return END;
+    }
+
+
     private redirectToAppointmentAgentIsHaveProgress(state: typeof this.GraphState.State) {
 
         if (state.appointmentInfos?.isAppointmentProgress) {
@@ -158,7 +170,6 @@ class Workflow {
         const graphBuilder = new StateGraph(this.GraphState);
         this.workflow = graphBuilder
             .addNode("classifierAgent", ClassifierAgent.callNode)
-            .addNode("agentRouter", AgentRouter.callNode)
             .addNode("departmentBriefLookupAgent", DepartmentBriefLookupAgent.callNode)
             .addNode("departmentBriefLookupTools", departmentBriefLookupToolNode)
             .addNode("appointmentAgent", AppointmentAgent.callNode)
@@ -168,7 +179,7 @@ class Workflow {
             .addEdge("departmentBriefLookupTools", "departmentBriefLookupAgent")
             .addEdge("appointmentTools", "appointmentAgent")
             .addEdge("syncGoogleCalendar", END)
-            .addEdge("classifierAgent", "agentRouter")
+            .addConditionalEdges("classifierAgent", this.agentRouter.bind(this))
             .addConditionalEdges("departmentBriefLookupAgent", this.departmentBriefLookupToolShouldContinue.bind(this))
             .addConditionalEdges("appointmentSaveDb", this.isAppointmentSaveDbError.bind(this))
             .addConditionalEdges("appointmentAgent", this.appointmentToolShouldContinue.bind(this))
