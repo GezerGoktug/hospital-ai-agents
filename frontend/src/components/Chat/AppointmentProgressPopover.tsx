@@ -93,6 +93,10 @@ const AppointmentProgressPopover = memo(() => {
 
     const progressPercentage = progressCalculator(data.data).toFixed(0);
 
+    if (+progressPercentage === 0) {
+        return null;
+    }
+
     return (
         <div className='absolute bottom-25 right-3 md:right-6'>
             <Popover>
@@ -133,7 +137,7 @@ const AppointmentProgressPopover = memo(() => {
                             const isDoctorObject = row.isDoctorField && typeof rowValue === "object";
 
                             return (
-                                <div key={index} className='grid grid-cols-2 gap-x-3 xs:gap-x-5 gap-y-3 px-4 py-1.5 border-b border-primary/10 text-sm'>
+                                <div key={"appointment_progress_info_row_" + index} className='grid grid-cols-2 gap-x-3 xs:gap-x-5 gap-y-3 px-4 py-1.5 border-b border-primary/10 text-sm'>
                                     <div className='flex items-center gap-1 font-medium'>
                                         {row.icon}
                                         {row.label}:

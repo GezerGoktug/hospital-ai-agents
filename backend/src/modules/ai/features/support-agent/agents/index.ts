@@ -246,7 +246,7 @@ class HospitalSupportAgent {
         const app = this.workflow.compile({ checkpointer: this.memorySaver });
         const currentState = await app.getState({ configurable: { thread_id: threadId } });
 
-        return { ...currentState?.values.appointmentInfos };
+        return { ...currentState?.values?.appointmentInfos };
     }
 
 
@@ -267,11 +267,8 @@ class HospitalSupportAgent {
                 timeout: 20000
             });
         } catch (error) {
-            return {
-                message: "Our system is experiencing temporary congestion; please try again shortly.",
-                isError: true,
-                threadId
-            };
+            console.log("System error: ", error);
+            throw new Error("Something seems to have gone wrong; please try again shortly.")
         }
 
         const lastMessage = result.messages[result.messages.length - 1];
@@ -281,13 +278,8 @@ class HospitalSupportAgent {
         const parsedData = parseAgentJSONContent(lastMessage);
 
         if ((typeof parsedData === "string" && parsedData.trim().length === 0) || (typeof parsedData === "object" && !parsedData.message)) {
-            return {
-                message: "I am currently processing your request or an error occurred. Could you please repeat that?",
-                isError: true,
-                threadId
-            };
+            throw new Error("Currently processing your request or an error occurred. Could you please repeat that?")
         }
-
 
         return {
             type: "ai",

@@ -1,7 +1,7 @@
 import { ArrowCounterClockwiseIcon, ChatTeardropDotsIcon, PlusCircleIcon, SpinnerGapIcon, XCircleIcon } from '@phosphor-icons/react';
 import { Link, useLocation, useParams } from 'react-router-dom'
 import ChatInput from '../common/ChatInput';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { GoogleGeminiIcon } from '../icons';
 import AgentChatSelectAppointmentDateBlock from './AgentChatBlocks/SelectAppointmentDateBlock/SelectAppointmentDateBlock';
 import AgentChatSelectDoctorBlock from './AgentChatBlocks/SelectDoctorBlock';
@@ -17,6 +17,7 @@ import { v4 as uuidv4 } from "uuid";
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import AppointmentProgressPopover from './AppointmentProgressPopover';
+import ErrorBlock from './AgentChatBlocks/ErrorBlock';
 
 const AgentChat = () => {
   const queryClient = useQueryClient();
@@ -51,9 +52,9 @@ const AgentChat = () => {
     onSuccess(data) {
       setMessages(prv => [...prv, data.data]);
       setText("");
-      setTimeout(() =>{
+      setTimeout(() => {
         document.getElementById("chatbotInput")?.focus();
-      },10)
+      }, 10)
       queryClient.invalidateQueries({ queryKey: ["appointment-progress"] });
     },
     onError(error) {
@@ -160,16 +161,14 @@ const AgentChat = () => {
             className='flex flex-col pt-12 pb-32 gap-4 w-full max-h-[calc(100vh-154px)] overflow-y-auto max-xs:overflow-x-hidden  -me-2 xs:-me-4 pe-2 xs:pe-4 hidden-scroll xs:custom-scroll masking-bottom'
           >
             {messages.map((msg, index) => (
-              <>
+              <Fragment key={`agent_chat_fragment_${index}`}>
                 <AgentChatMessageBlock
-                  key={`agent_chat_msg_` + index}
                   msg={{ type: msg.type, content: msg.message, createdAt: new Date(msg.createdAt) }}
                 />
                 {(
                   msg.type === "ai" &&
                   msg.wantToField === "appointmentDoctor"
                 ) && <AgentChatSelectDoctorBlock
-                    key={`agent_chat_select_doctor_` + index}
                     doctors={msg.availableDoctorOptions || []}
                     onSelectDoctor={(dt) => setText(dt.firstName + " " + dt.lastName)}
                   />
@@ -180,15 +179,18 @@ const AgentChat = () => {
                   (typeof msg.appointmentData?.appointmentDoctor === "string" && msg.appointmentData?.appointmentDoctor.trim().length > 0) &&
                   Number(msg.appointmentData.sessionDuration) > 0
                 ) && <AgentChatSelectAppointmentDateBlock
-                    key={`agent_chat_select_appointment_` + index}
                     doctorId={msg.appointmentData?.appointmentDoctor}
                     onSelectAppointmentDate={(date) => setText(format(date, "MMMM d, yyyy, 'at' hh:mm a"))}
                     sessionDuration={msg.appointmentData?.sessionDuration ? +msg.appointmentData?.sessionDuration : 30}
                   />
                 }
-                {msg.type === "system" && <FaqQuestionsBlock key={`agent_chat_faq_question_` + index} setText={setText} />}
-              </>
+                {msg.type === "system" && <FaqQuestionsBlock setText={setText} />}
+              </Fragment>
             ))}
+            {(
+              mutation.isError &&
+              typeof mutation.error?.response?.data.error.errorMessage === "string"
+            ) && <ErrorBlock refetch={() => handleSendMessage()} error={mutation.error?.response?.data.error.errorMessage} />}
             {/* Loading Message */}
             {mutation.isPending && <AgentChatMessageBlock isLoading={true} />}
             <div id='chatMessageHistoryEnd' />

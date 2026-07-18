@@ -15,7 +15,7 @@ export const sendMessageChatbot = async (req: Request, res: Response) => {
     }
     catch (error) {
         if (error instanceof Error)
-            ResponseHandler.error(res, 200, createError<string>(req, error.message));
+            ResponseHandler.error(res, 500, createError<string>(req, error.message));
     }
 }
 

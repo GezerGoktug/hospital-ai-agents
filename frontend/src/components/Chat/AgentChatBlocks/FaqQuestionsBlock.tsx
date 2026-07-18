@@ -1,16 +1,17 @@
 import { FAQ_QUESTIONS } from "@/constants"
 import { getRandomNumber, triggerAutosizeTextArea } from "@/lib/utils";
 import { ArrowSquareRightIcon } from "@phosphor-icons/react";
-import { useState, type Dispatch, type SetStateAction } from "react";
+import { memo, useState, type Dispatch, type SetStateAction } from "react";
 
-const FaqQuestionsBlock = ({ setText }: { setText: Dispatch<SetStateAction<string>> }) => {
+const FaqQuestionsBlock = memo(({ setText }: { setText: Dispatch<SetStateAction<string>> }) => {
     const [randomQuestion] = useState(getRandomNumber(17));
     return (
         <div className="flex gap-7 mx-2">
-            <div className="max-w-full min-[500px]:max-w-[95%]  md:max-w-[85%] lg:max-w-[60%] flex-1 relative z-10 min-[500px]:ms-19 md:ms-21">
-                <div className="me-2 space-y-4">
-                    {FAQ_QUESTIONS.slice(randomQuestion, randomQuestion + 3).map((question) => (
+            <div className="max-w-full min-[500px]:max-w-[85%]  md:max-w-[75%] lg:max-w-[60%] flex-1 relative z-10 min-[500px]:ms-17 md:ms-19">
+                <div className="space-y-4">
+                    {FAQ_QUESTIONS.slice(randomQuestion, randomQuestion + 3).map((question, index) => (
                         <div
+                            key={`faq_question_` + index}
                             onClick={() => {
                                 setText(question)
                                 setTimeout(() => {
@@ -26,6 +27,6 @@ const FaqQuestionsBlock = ({ setText }: { setText: Dispatch<SetStateAction<strin
             </div>
         </div>
     )
-}
+})
 
 export default FaqQuestionsBlock

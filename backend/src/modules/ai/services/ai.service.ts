@@ -17,7 +17,7 @@ export class AiService {
     public static async getCurrentState(threadId: string) {
         const currentState = await HospitalSupportAgent.getCurrentState(threadId);
 
-        if (currentState.appointmentData.appointmentDoctor) {
+        if (currentState?.appointmentData?.appointmentDoctor) {
             currentState.appointmentData.appointmentDoctor = await doctorRepository
                 .findById(currentState.appointmentData.appointmentDoctor)
                 .select("firstName lastName jobTitle image");
