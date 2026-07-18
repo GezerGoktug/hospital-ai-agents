@@ -4,7 +4,8 @@ import { getDepartmentByInputDepartmentName } from "../../../../utils";
 import { doctorRepository } from "../../../../../doctor";
 import { appointmentRepository } from "../../../../../appointments";
 import mongoose from "mongoose";
-import {trimMessages} from "@langchain/core/messages"
+import { Command, END } from "@langchain/langgraph";
+
 const appointmentSchema = z.object({
     appointmentDate: z.date(),
     appointmentData: z.object({
@@ -16,7 +17,7 @@ const appointmentSchema = z.object({
         })
     }),
     doctor: z.string().transform((val) => new mongoose.Types.ObjectId(val)),
-    department: z.enum(["Dentist", "Eye"], {
+    department: z.enum(["Dental", "Eye"], {
         error: () => ({ message: "Please a select valid department" })
     }),
     duration: z.number()
@@ -40,7 +41,7 @@ class AppointmentSaveDb {
             const validatedData = appointmentSchema.parse({
                 appointmentDate: new Date(state.appointmentInfos?.appointmentData.appointmentDate as string),
                 appointmentData: {
-                    email: state.appointmentInfos?.appointmentData.email,
+                    email: "dddddddddddddddd",
                     phoneNumber: state.appointmentInfos?.appointmentData.phoneNumber,
                     fullname: state.appointmentInfos?.appointmentData.fullname
                 },
@@ -50,14 +51,8 @@ class AppointmentSaveDb {
             })
 
             console.log(" db state => validated data", validatedData);
-            
-            try {
-                await appointmentRepository.create(validatedData)
 
-            } catch (error) {
-                console.log(" db state => error", error);
-
-            }
+            await appointmentRepository.create(validatedData)
 
             return {
                 appointmentInfos: {
@@ -68,22 +63,30 @@ class AppointmentSaveDb {
         } catch (error) {
             console.log("Error occurred when save db: ", error)
             if (error instanceof ZodError) {
-                return {
-                    message: "When your appointment to save database, a validation error occurred. The appropriate data needs to be re-entered.",
+                console.log("ZOD HATASIIIIIIIIIIIIIIIIIIIIIIIII");
+                
+                return new Command({
+                    update: {
+                        message: "When your appointment to save database, a validation error occurred. The appropriate data needs to be re-entered.",
+                        appointmentInfos: {
+                            ...state.appointmentInfos,
+                            isSaveDbError: true,
+                            validationErrors: error.flatten().fieldErrors,
+                        }
+                    },
+                    goto: END,
+                });
+            }
+            return new Command({
+                update: {
+                    message: "When your appointment to save database, a error occurred. Could you please repeat that?",
                     appointmentInfos: {
                         ...state.appointmentInfos,
                         isSaveDbError: true,
-                        validationErrors: error.flatten().fieldErrors,
                     }
-                };
-            }
-            return {
-                message: "When your appointment to save database, a error occurred. Could you please repeat that?",
-                appointmentInfos: {
-                    ...state.appointmentInfos,
-                    isSaveDbError: true,
-                }
-            };
+                },
+                goto: END,
+            });
         }
     }
 }

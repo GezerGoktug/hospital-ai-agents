@@ -80,7 +80,7 @@ const AgentChat = () => {
         setMessages([
           {
             type: "system",
-            message: "Hello! Welcome to the Metropol City Hospital assistant. 🏥 I can provide you with information about our specialist doctors, treatment methods, and working hours in our Eye and Dentist clinics, or help you quickly schedule an appointment. How would you like me to help you? You can start by choosing one of the sample questions below:",
+            message: "Hello! Welcome to the Metropol City Hospital assistant. 🏥 I can provide you with information about our specialist doctors, treatment methods, and working hours in our Eye and Dental clinics, or help you quickly schedule an appointment. How would you like me to help you? You can start by choosing one of the sample questions below:",
             createdAt: (new Date()).toISOString(),
           }
         ])

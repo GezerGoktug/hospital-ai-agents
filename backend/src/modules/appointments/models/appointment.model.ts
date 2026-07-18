@@ -33,7 +33,7 @@ const appointmentSchema = new mongoose.Schema({
     },
     department: {
         type: String,
-        enum: ["Dentist", "Eye"],
+        enum: ["Dental", "Eye"],
         required: true
     },
     doctor: {

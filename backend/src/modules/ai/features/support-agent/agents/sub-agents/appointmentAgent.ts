@@ -1,7 +1,7 @@
 import { IAgentState } from "..";
 import callGoogleGenAIModel from "../../models/llms";
 import { ChatPromptTemplate, MessagesPlaceholder } from "@langchain/core/prompts"
-import { filterMessagesForLLM, getShortestHumanMessage, makeContentString, parseAgentJSONContent } from "../../../../utils";
+import { filterMessagesForLLM, getDepartmentByInputDepartmentName, getShortestHumanMessage, makeContentString, parseAgentJSONContent } from "../../../../utils";
 import { AGENT_PROMPTS } from "../../prompts";
 import { BaseMessage, AIMessage } from "@langchain/core/messages";
 import { availableDoctorsByDepartmentTool, checkAvailabilityAppointmentTool } from "../../tools";
@@ -64,6 +64,7 @@ class AppointmentAgent {
             current_date: new Date().toISOString(),
             current_appointment_state: JSON.stringify(state.appointmentInfos),
             department: state.appointmentInfos?.appointmentDepartment || state.department,
+            department_text: getDepartmentByInputDepartmentName(state.appointmentInfos?.appointmentDepartment || state.department),
             user_response: getShortestHumanMessage(state.messages)?.content
         })
 

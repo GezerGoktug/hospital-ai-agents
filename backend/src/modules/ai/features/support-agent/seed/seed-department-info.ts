@@ -8,7 +8,7 @@ const getCollectionNameByDepartment = (department: DepartmentType) => {
     switch (department) {
         case "EYE":
             return "hospital-ai-agents-eye";
-        case "DENTIST":
+        case "DENTAL":
             return "hospital-ai-agents-dentist";
         default:
             break;
@@ -19,7 +19,7 @@ const getPdfPathNameByDepartment = (department: DepartmentType) => {
     switch (department) {
         case "EYE":
             return "public/metropol_city_hospital_eye_department_guide.pdf";
-        case "DENTIST":
+        case "DENTAL":
             return "public/metropol_city_hospital_dental_department_guide.pdf";
         default:
             break;

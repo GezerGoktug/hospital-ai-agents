@@ -9,8 +9,8 @@ export const getDepartmentByInputDepartmentName = (department: DepartmentType | 
     switch (department) {
         case "EYE":
             return "Eye";
-        case "DENTIST":
-            return "Dentist";
+        case "DENTAL":
+            return "Dental";
     }
 }
 
@@ -18,8 +18,8 @@ export const getDepartmentEmail = (department: DepartmentType | undefined) => {
     switch (department) {
         case "EYE":
             return process.env.EYE_DEPARTMENT_EMAIL;
-        case "DENTIST":
-            return process.env.DENTIST_DEPARTMENT_EMAIL;
+        case "DENTAL":
+            return process.env.DENTAL_DEPARTMENT_EMAIL;
     }
 }
 

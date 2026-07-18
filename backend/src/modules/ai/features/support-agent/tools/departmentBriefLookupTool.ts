@@ -4,7 +4,7 @@ import { getDepartmentByInputDepartmentName } from "../../../utils";
 
 interface IDepartmentBriefLookupToolInput {
     query: string,
-    department: "DENTIST" | "EYE",
+    department: "DENTAL" | "EYE",
 }
 
 const departmentBriefLookupTool = tool(
@@ -55,7 +55,7 @@ const departmentBriefLookupTool = tool(
             type: "object",
             properties: {
                 query: { type: "string" },
-                department: { type: "string", enum: ["DENTIST", "EYE"] }
+                department: { type: "string", enum: ["DENTAL", "EYE"] }
             },
             required: ["query", "department"],
         },

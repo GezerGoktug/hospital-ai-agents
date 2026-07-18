@@ -113,7 +113,7 @@ const ChatInput = ({ isLoading = false, text, setText, inputGroupClassname, clas
                     }}
                     value={text}
                     rows={1}
-                    placeholder="I want to appointment at Dentist Department"
+                    placeholder="I want to appointment at Dental Department"
                     className={
                         cn(
                             "text-lg! lg:text-xl! min-h-[28px] max-h-[84px]! py-0! resize-none placeholder:text-nowrap placeholder:line-clamp-1 placeholder:text-lg lg:placeholder:text-xl placeholder:text-foreground/40 ps-0 flex-1 custom-scroll",

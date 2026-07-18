@@ -22,7 +22,7 @@ export type ScheduleAppointmentType = {
 }
 
 
-export type DepartmentType = "DENTIST" | "EYE";
+export type DepartmentType = "DENTAL" | "EYE";
 export type IntentType = "APPOINTMENT" | "GENERAL_INFO";
 
 export interface IAppointmentData {
@@ -36,6 +36,7 @@ export interface IAppointmentData {
     sessionDuration: number | null;
     appointmentDate: string | null;
 }
+
 
 export interface IAppointmentInfos {
     isAppointmentProgress?: boolean;

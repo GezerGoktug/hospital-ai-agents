@@ -7,7 +7,7 @@ const availableDoctorsByDepartmentTool = tool(
     async (input: { department: DepartmentType }) => {
 
         const doctors = await doctorRepository
-            .findByDepartment(getDepartmentByInputDepartmentName(input.department) as ("Eye" | "Dentist"))
+            .findByDepartment(getDepartmentByInputDepartmentName(input.department) as ("Eye" | "Dental"))
             .select("firstName lastName jobTitle image sessionDuration");
 
         return JSON.stringify(doctors);
@@ -18,7 +18,7 @@ const availableDoctorsByDepartmentTool = tool(
         schema: {
             type: "object",
             properties: {
-                department: { type: "string", enum: ["DENTIST", "EYE"] }
+                department: { type: "string", enum: ["DENTAL", "EYE"] }
             },
             required: ["department"],
         }

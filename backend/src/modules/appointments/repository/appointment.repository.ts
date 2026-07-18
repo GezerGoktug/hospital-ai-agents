@@ -8,7 +8,7 @@ const AppointmentRepository = {
     return Appointment.find({ doctor: doctorId });
   },
 
-  findByDepartment(department: "Eye" | "Dentist") {
+  findByDepartment(department: "Eye" | "Dental") {
     return Appointment.find({ department });
   },
 };

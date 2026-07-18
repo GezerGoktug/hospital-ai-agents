@@ -3,7 +3,7 @@ import callGoogleGenAIModel from "../../models/llms";
 import { ChatPromptTemplate, MessagesPlaceholder } from "@langchain/core/prompts"
 import { AGENT_PROMPTS } from "../../prompts";
 import { departmentBriefLookupTool } from "../../tools";
-import { filterMessagesForLLM } from "../../../../utils";
+import { filterMessagesForLLM, getDepartmentByInputDepartmentName } from "../../../../utils";
 
 class DepartmentBriefLookupAgent {
     private static model = callGoogleGenAIModel;
@@ -16,7 +16,11 @@ class DepartmentBriefLookupAgent {
             new MessagesPlaceholder("messages")
         ])
 
-        const formattedPrompt = await prompt.formatMessages({ messages: filterMessagesForLLM(state.messages), department: state.department })
+        const formattedPrompt = await prompt.formatMessages({
+            messages: filterMessagesForLLM(state.messages),
+            department: state.department,
+            department_text: getDepartmentByInputDepartmentName(state.department),
+        })
 
         const modelWithTools = DepartmentBriefLookupAgent.model.bindTools([departmentBriefLookupTool])
 

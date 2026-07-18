@@ -9,7 +9,7 @@ const DoctorRepository = {
         return Doctor.findOne({ email });
     },
 
-    findByDepartment(department: "Dentist" | "Eye") {
+    findByDepartment(department: "Dental" | "Eye") {
         return Doctor.find({ department });
     },
 
