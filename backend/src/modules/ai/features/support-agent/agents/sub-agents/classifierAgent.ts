@@ -1,4 +1,4 @@
-import { IAgentState } from "..";
+import { IGraphState } from "..";
 import callGoogleGenAIModel from "../../models/llms";
 import { ChatPromptTemplate, MessagesPlaceholder } from "@langchain/core/prompts"
 import { AGENT_PROMPTS } from "../../prompts";
@@ -7,11 +7,11 @@ import { filterMessagesForLLM, makeContentString, parseAgentJSONContent } from "
 class ClassifierAgent {
     private static model = callGoogleGenAIModel;
 
-    public static async callNode(state: IAgentState) {
+    public static async callNode(state: IGraphState) {
         const prompt = ChatPromptTemplate.fromMessages([
             [
                 "system",
-                AGENT_PROMPTS.MAIN_ROUTER_AGENT_PROMPT
+                AGENT_PROMPTS.CLASSIFIER_AGENT_PROMPT
             ],
             new MessagesPlaceholder("messages")
         ])

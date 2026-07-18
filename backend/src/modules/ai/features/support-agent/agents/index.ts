@@ -19,7 +19,7 @@ import {
 import DepartmentBriefLookupAgent from "./sub-agents/departmentBriefLookup";
 import { DepartmentType, IntentType } from "../../../types";
 
-export interface IAgentState {
+export interface IGraphState {
     messages: BaseMessage[],
     department?: DepartmentType,
     userIntent?: IntentType,
@@ -58,7 +58,7 @@ class Workflow {
         messages: BinaryOperatorAggregate<BaseMessage[], BaseMessage[]>;
         userIntent: BinaryOperatorAggregate<IntentType, IntentType>;
         department: BinaryOperatorAggregate<DepartmentType, DepartmentType>;
-        appointmentInfos: BinaryOperatorAggregate<IAgentState["appointmentInfos"] | null, IAgentState["appointmentInfos"] | null>;
+        appointmentInfos: BinaryOperatorAggregate<IGraphState["appointmentInfos"] | null, IGraphState["appointmentInfos"] | null>;
     }>;
 
     constructor() {
@@ -92,8 +92,8 @@ class Workflow {
                 },
                 default: () => []
             }),
-            appointmentInfos: Annotation<IAgentState["appointmentInfos"] | null>({
-                reducer: (_left: IAgentState["appointmentInfos"] | null, right: IAgentState["appointmentInfos"] | null) => {
+            appointmentInfos: Annotation<IGraphState["appointmentInfos"] | null>({
+                reducer: (_left: IGraphState["appointmentInfos"] | null, right: IGraphState["appointmentInfos"] | null) => {
                     if (right?.isResetAppointmentState) {
                         return null;
                     }
@@ -124,7 +124,7 @@ class Workflow {
         return "classifierAgent";
     }
 
-    private shouldContinue(state: typeof this.GraphState.State) {
+    private departmentBriefLookupToolShouldContinue(state: typeof this.GraphState.State) {
         const lastMessage = state.messages[state.messages.length - 1] as AIMessage;
         const decision = lastMessage?.tool_calls?.length ? "departmentBriefLookupTools" : END;
         return decision;
@@ -162,7 +162,7 @@ class Workflow {
             .addEdge("appointmentSaveDb", "syncGoogleCalendar")
             .addEdge("syncGoogleCalendar", END)
             .addEdge("classifierAgent", "agentRouter")
-            .addConditionalEdges("departmentBriefLookupAgent", this.shouldContinue.bind(this))
+            .addConditionalEdges("departmentBriefLookupAgent", this.departmentBriefLookupToolShouldContinue.bind(this))
             .addConditionalEdges("appointmentAgent", this.appointmentToolShouldContinue.bind(this))
             .addConditionalEdges(START, this.redirectToAppointmentAgentIsHaveProgress.bind(this))
     }
@@ -186,7 +186,7 @@ class HospitalSupportAgent {
         messages: BinaryOperatorAggregate<BaseMessage[], BaseMessage[]>;
         userIntent: BinaryOperatorAggregate<IntentType, IntentType>;
         department: BinaryOperatorAggregate<DepartmentType, DepartmentType>;
-        appointmentInfos: BinaryOperatorAggregate<IAgentState["appointmentInfos"] | null, IAgentState["appointmentInfos"] | null>;
+        appointmentInfos: BinaryOperatorAggregate<IGraphState["appointmentInfos"] | null, IGraphState["appointmentInfos"] | null>;
     }>;;
     private static memorySaver = new MemorySaver();
 

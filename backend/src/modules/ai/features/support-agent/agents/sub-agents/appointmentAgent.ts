@@ -1,4 +1,4 @@
-import { IAgentState } from "..";
+import { IGraphState } from "..";
 import callGoogleGenAIModel from "../../models/llms";
 import { ChatPromptTemplate, MessagesPlaceholder } from "@langchain/core/prompts"
 import { filterMessagesForLLM, getDepartmentByInputDepartmentName, getShortestHumanMessage, makeContentString, parseAgentJSONContent } from "../../../../utils";
@@ -36,7 +36,7 @@ const sanitizeMessages = (messages: BaseMessage[]): BaseMessage[] => {
 };
 
 
-const sanitizeAppointmentInfos = (appointmentInfos: IAgentState["appointmentInfos"]) => {
+const sanitizeAppointmentInfos = (appointmentInfos: IGraphState["appointmentInfos"]) => {
 
     const editedAppointmentInfos = { ...appointmentInfos };
 
@@ -48,7 +48,7 @@ const sanitizeAppointmentInfos = (appointmentInfos: IAgentState["appointmentInfo
 
 class AppointmentAgent {
     private static model = callGoogleGenAIModel;
-    public static async callNode(state: IAgentState) {
+    public static async callNode(state: IGraphState) {
 
         const prompt = ChatPromptTemplate.fromMessages([
             [

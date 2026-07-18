@@ -1,4 +1,4 @@
-import { IAgentState } from "..";
+import { IGraphState } from "..";
 import z, { ZodError } from "zod"
 import { getDepartmentByInputDepartmentName } from "../../../../utils";
 import { doctorRepository } from "../../../../../doctor";
@@ -24,7 +24,7 @@ const appointmentSchema = z.object({
 })
 
 class AppointmentSaveDb {
-    public static async callNode(state: IAgentState) {
+    public static async callNode(state: IGraphState) {
         console.log("save db state => ", state);
 
         try {

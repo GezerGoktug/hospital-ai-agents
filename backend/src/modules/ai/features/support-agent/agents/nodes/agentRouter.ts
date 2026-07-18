@@ -1,8 +1,8 @@
 import { Command, END } from "@langchain/langgraph";
-import { IAgentState } from "..";
+import { IGraphState } from "..";
 
 
-const routingAgentByState = (state: IAgentState) => {
+const routingAgentByState = (state: IGraphState) => {
     if (state.department) {
         if (state.userIntent === "GENERAL_INFO")
             return "departmentBriefLookupAgent";
@@ -15,7 +15,7 @@ const routingAgentByState = (state: IAgentState) => {
 }
 
 class AgentRouter {
-    public static callNode(state: IAgentState) {
+    public static callNode(state: IGraphState) {
         return new Command({
             goto: routingAgentByState(state)
         });

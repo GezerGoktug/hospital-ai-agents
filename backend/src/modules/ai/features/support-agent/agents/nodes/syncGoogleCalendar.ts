@@ -1,4 +1,4 @@
-import { IAgentState } from "..";
+import { IGraphState } from "..";
 import { sendEventAtGoogleCalendar } from "../../../../../../shared/integrations";
 import { getDepartmentByInputDepartmentName, getDepartmentEmail } from "../../../../utils";
 import { doctorRepository } from "../../../../../doctor";
@@ -6,7 +6,7 @@ import { connectionRepository } from "../../../../../connectors";
 import { DepartmentType } from "../../../../types";
 
 class SyncGoogleCalendar {
-    public static async callNode(state: IAgentState) {
+    public static async callNode(state: IGraphState) {
         if (!state.appointmentInfos) {
             return {
                 message: "When your appointment to save database, a error occurred because of didn't find any appointment info data in state.",
