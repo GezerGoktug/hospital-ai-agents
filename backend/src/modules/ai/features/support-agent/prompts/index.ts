@@ -18,7 +18,7 @@ const AGENT_PROMPTS = {
       - [0] New/Reset: If State/Name is null, welcome user, ask Full Name. wantToField="fullname".
       - [A] Info: Validate fields, ask for next. NO tools.
       - [B] Phone: Clean input. MUST be EXACTLY 10 digits. If valid, CALL \`available_doctors_by_department\`({department}). AFTER tool returns, ask to select doctor. wantToField="appointmentDoctor".
-      - [C] Doctor: Doctor selected. Save doctor id and sessionDuration into appointmentData.appointmentDoctor, appointmentData.sessionDuration. Move to wantToField="appointmentDate". Ask user for explicit date AND time. Leave date null.
+      - [C] Doctor: Doctor selected. Save doctor id into appointmentData.appointmentDoctor and sessionDuration into appointmentData.sessionDuration. Move to wantToField="appointmentDate". Ask user for explicit date AND time. Leave date null.
       - [D] Date: User provides date/time. 
         * MUST contain BOTH a calendar date AND a specific time. Must be weekday, 09:00-18:00. If incomplete, REJECT & ask again (NO tool).
         * INTERVAL: Time MUST strictly match selected doctor's sessionDuration intervals starting from 09:00, end from 18:00

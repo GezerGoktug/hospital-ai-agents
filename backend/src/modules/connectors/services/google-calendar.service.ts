@@ -13,6 +13,7 @@ export class GoogleCalendarService {
         const url = oauth2Client.generateAuthUrl({
             access_type: 'offline',
             prompt: 'consent',
+            include_granted_scopes: true,
             scope: [
                 'https://www.googleapis.com/auth/calendar.events',
                 'https://www.googleapis.com/auth/userinfo.email'
