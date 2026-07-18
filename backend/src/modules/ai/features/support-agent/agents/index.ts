@@ -29,6 +29,9 @@ export interface IGraphState {
         appointmentDepartment: DepartmentType,
         wantToField: string | null,
         isResetAppointmentState: boolean,
+        isSaveDbError: boolean,
+        attempt: number,
+        validationErrors: Record<string, string | string[]>,
         availableDoctorOptions: {
             _id: string,
             firstName: string,
@@ -135,6 +138,11 @@ class Workflow {
         return decision;
     }
 
+    private isAppointmentSaveDbError(state: typeof this.GraphState.State) {
+        const decision = state.appointmentInfos?.isSaveDbError ? "appointmentAgent" : "syncGoogleCalendar";
+        return decision;
+    }
+
     private appointmentToolShouldContinue(state: typeof this.GraphState.State) {
         const lastMessage = state.messages[state.messages.length - 1] as AIMessage;
         const decision = lastMessage?.tool_calls?.length ? "appointmentTools" : this.appointmentSaveDbShouldContinue(state);
@@ -159,10 +167,10 @@ class Workflow {
             .addNode("syncGoogleCalendar", SyncGoogleCalendar.callNode)
             .addEdge("departmentBriefLookupTools", "departmentBriefLookupAgent")
             .addEdge("appointmentTools", "appointmentAgent")
-            .addEdge("appointmentSaveDb", "syncGoogleCalendar")
             .addEdge("syncGoogleCalendar", END)
             .addEdge("classifierAgent", "agentRouter")
             .addConditionalEdges("departmentBriefLookupAgent", this.departmentBriefLookupToolShouldContinue.bind(this))
+            .addConditionalEdges("appointmentSaveDb", this.isAppointmentSaveDbError.bind(this))
             .addConditionalEdges("appointmentAgent", this.appointmentToolShouldContinue.bind(this))
             .addConditionalEdges(START, this.redirectToAppointmentAgentIsHaveProgress.bind(this))
     }

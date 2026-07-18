@@ -4,7 +4,6 @@ import { getDepartmentByInputDepartmentName } from "../../../../utils";
 import { doctorRepository } from "../../../../../doctor";
 import { appointmentRepository } from "../../../../../appointments";
 import mongoose from "mongoose";
-import { Command, END } from "@langchain/langgraph";
 
 const appointmentSchema = z.object({
     appointmentDate: z.date(),
@@ -41,7 +40,7 @@ class AppointmentSaveDb {
             const validatedData = appointmentSchema.parse({
                 appointmentDate: new Date(state.appointmentInfos?.appointmentData.appointmentDate as string),
                 appointmentData: {
-                    email: "dddddddddddddddd",
+                    email: state.appointmentInfos?.appointmentData.email,
                     phoneNumber: state.appointmentInfos?.appointmentData.phoneNumber,
                     fullname: state.appointmentInfos?.appointmentData.fullname
                 },
@@ -64,29 +63,21 @@ class AppointmentSaveDb {
             console.log("Error occurred when save db: ", error)
             if (error instanceof ZodError) {
                 console.log("ZOD HATASIIIIIIIIIIIIIIIIIIIIIIIII");
-                
-                return new Command({
-                    update: {
-                        message: "When your appointment to save database, a validation error occurred. The appropriate data needs to be re-entered.",
-                        appointmentInfos: {
-                            ...state.appointmentInfos,
-                            isSaveDbError: true,
-                            validationErrors: error.flatten().fieldErrors,
-                        }
-                    },
-                    goto: END,
-                });
-            }
-            return new Command({
-                update: {
-                    message: "When your appointment to save database, a error occurred. Could you please repeat that?",
+
+                return {
                     appointmentInfos: {
                         ...state.appointmentInfos,
                         isSaveDbError: true,
+                        validationErrors: error.flatten().fieldErrors,
                     }
-                },
-                goto: END,
-            });
+                };
+            }
+            return {
+                appointmentInfos: {
+                    ...state.appointmentInfos,
+                    isSaveDbError: true,
+                }
+            };
         }
     }
 }

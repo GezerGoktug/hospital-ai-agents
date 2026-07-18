@@ -2,10 +2,6 @@ import { tool } from "langchain"
 import mongoose from "mongoose";
 import { appointmentRepository } from "../../../../appointments";
 
-// alakasız doctor seçtikten sonra saat ayarlıyor filan kesinlikle istemeli
-// saat kullanıcı tarafından kesinlikle belirtilmeli 
-//
-
 interface ICheckAvailabilityAppointmentToolToolInput {
     appointmentDate: Date,
     appointmentDoctorId: string,
@@ -23,13 +19,13 @@ const checkAvailabilityAppointmentTool = tool(
         if (isExistAppointment) {
             return {
                 message: "There is an appointment with the doctor on the specified date. Please choose a different date.",
-                isError: true
+                isAvailable: true
             }
         }
 
         return {
             message: "There are no conflicting appointments on this date. You can easily make an appointment on this date.",
-            isError: false
+            isAvailable: false
         }
 
     },
