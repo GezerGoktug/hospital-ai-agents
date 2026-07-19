@@ -50,7 +50,7 @@ const AgentChatSelectAppointmentDateBlock = memo(({
     doctorId,
     onSelectAppointmentDate = f => f
 }: IAgentChatSelectAppointmentDateBlockProps) => {
-    const [appointmentDate, setAppointmentDate] = useState<Date | undefined>(setHours(setMinutes(new Date(), 0), 0));
+    const [appointmentDate, setAppointmentDate] = useState<Date | undefined>(undefined);
     const isTabletOrLarger = useMediaQuery({ minWidth: 640 });
     const [activeTab, setActiveTab] = useState<{ value: TabType, tabId: number, direction: number }>({ value: "date", tabId: 1, direction: 0 });
 

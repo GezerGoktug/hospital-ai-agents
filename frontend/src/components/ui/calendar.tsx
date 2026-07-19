@@ -1,9 +1,11 @@
 import * as React from "react"
 import {
+  CalendarDay,
   DayPicker,
   getDefaultClassNames,
   type DayButton,
   type Locale,
+  type Modifiers,
 } from "react-day-picker"
 
 import { cn } from "@/lib/utils"
@@ -19,9 +21,18 @@ function Calendar({
   locale,
   formatters,
   components,
+  onDisableDayClick,
   ...props
 }: React.ComponentProps<typeof DayPicker> & {
   buttonVariant?: React.ComponentProps<typeof Button>["variant"]
+  onDisableDayClick?: (
+    configs: {
+      day: CalendarDay,
+      modifiers: Modifiers,
+      locale?: Partial<Locale>
+    },
+    e: React.MouseEvent
+  ) => void
 }) {
   const defaultClassNames = getDefaultClassNames()
 
@@ -160,7 +171,7 @@ function Calendar({
           )
         },
         DayButton: ({ ...props }) => (
-          <CalendarDayButton locale={locale} {...props} />
+          <CalendarDayButton onDisableDayClick={onDisableDayClick} locale={locale} {...props} />
         ),
         WeekNumber: ({ children, ...props }) => {
           return (
@@ -184,13 +195,51 @@ function CalendarDayButton({
   modifiers,
   locale,
   ...props
-}: React.ComponentProps<typeof DayButton> & { locale?: Partial<Locale> }) {
+}: React.ComponentProps<typeof DayButton> & {
+  locale?: Partial<Locale>
+  onDisableDayClick?: (
+    configs: {
+      day: CalendarDay,
+      modifiers: Modifiers,
+      locale?: Partial<Locale>
+    },
+    e: React.MouseEvent
+  ) => void
+}) {
   const defaultClassNames = getDefaultClassNames()
 
   const ref = React.useRef<HTMLButtonElement>(null)
   React.useEffect(() => {
     if (modifiers.focused) ref.current?.focus()
   }, [modifiers.focused])
+
+  const handleClickDisabledDay = (e: React.MouseEvent) => {
+    if (props.onDisableDayClick)
+      props?.onDisableDayClick({ day, modifiers, locale }, e);
+  }
+
+  if (modifiers.disabled) {
+    return (
+      <div
+        className="w-full h-full flex items-center justify-center cursor-not-allowed"
+        onClick={handleClickDisabledDay}
+      >
+        <Button
+          ref={ref}
+          variant="ghost"
+          size="icon"
+          type="button"
+          data-day={day.date.toLocaleDateString(locale?.code)}
+          className={cn(
+            "relative isolate z-10 flex aspect-square size-auto w-full min-w-(--cell-size) flex-col gap-1 border-0 leading-none font-normal pointer-events-none opacity-40 select-none",
+            defaultClassNames.day,
+            className
+          )}
+          {...props}
+        />
+      </div>
+    )
+  }
 
   return (
     <Button
