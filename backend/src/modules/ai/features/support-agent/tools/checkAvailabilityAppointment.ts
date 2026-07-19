@@ -1,7 +1,7 @@
 import { tool } from "langchain"
 import mongoose from "mongoose";
 import { appointmentRepository } from "../../../../appointments";
-
+import { fromZonedTime } from "date-fns-tz"
 interface ICheckAvailabilityAppointmentToolToolInput {
     appointmentDate: Date,
     appointmentDoctorId: string,
@@ -12,7 +12,7 @@ const checkAvailabilityAppointmentTool = tool(
         const { appointmentDate, appointmentDoctorId } = input as ICheckAvailabilityAppointmentToolToolInput;
 
         const isExistAppointment = await appointmentRepository.findOne({
-            appointmentDate,
+            appointmentDate: fromZonedTime(appointmentDate, 'Europe/Istanbul'),
             doctor: new mongoose.Types.ObjectId(appointmentDoctorId)
         })
 

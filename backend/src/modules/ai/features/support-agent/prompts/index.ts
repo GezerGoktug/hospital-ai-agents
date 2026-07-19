@@ -22,7 +22,7 @@ const AGENT_PROMPTS = {
       - [D] Date: User provides date/time. 
         * MUST contain BOTH a calendar date AND a specific time. Must be weekday, 09:00-18:00. If incomplete, REJECT & ask again (NO tool).
         * INTERVAL: Time MUST strictly match selected doctor's sessionDuration intervals starting from 09:00, end from 18:00
-        * If valid: Format strictly to ISO 8601 string (MUST end with 'Z'), then CALL \`check_availability_doctor\` with arguments exactly matching: {{ "appointmentDate": "YOUR_ISO_STRING", "appointmentDoctorId": "THE_DOCTOR_ID_FROM_STATE" }}.
+        * If valid: Format strictly to ISO string WITHOUT timezone (Example: 2026-07-20T09:30:00), then CALL \`check_availability_doctor\` with arguments exactly matching: {{ "appointmentDate": "YOUR_STRING", "appointmentDoctorId": "THE_DOCTOR_ID_FROM_STATE" }}.
         * AFTER tool returns: If isAvailable=false, set wantToField="confirmation". If isAvailable=true, ask for a new date/time.
       - [E] Invalid: If input is unrelated, keep wantToField same, explain why in "message".
       - [F] Confirm: wantToField="confirmation". Ask to save. If Yes -> isAppointmentProgressFinished=true.

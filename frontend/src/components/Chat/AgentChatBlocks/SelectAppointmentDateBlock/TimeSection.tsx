@@ -48,7 +48,7 @@ interface ITimeSectionProps {
 
 const TimeSection = forwardRef<HTMLDivElement, ITimeSectionProps>(({ appointmentDate, setAppointmentDate, sessionDuration, doctorId }, ref) => {
     const { data } = useQuery<IResponse<IScheduledAppointment[]>>({
-        queryKey: ["appointments-by-id-with-filter", appointmentDate.toDateString(), doctorId, sessionDuration],
+        queryKey: ["appointments-by-id-with-filter", appointmentDate?.toISOString(), doctorId, sessionDuration],
         queryFn: () => api.get(`/appointments/list/${doctorId}?date=${appointmentDate ? format(appointmentDate, "dd-MM-yyyy") : ''}`),
         enabled: (doctorId !== null && sessionDuration > 0 && appointmentDate !== undefined)
     })

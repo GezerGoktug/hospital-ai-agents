@@ -59,8 +59,6 @@ const useSpeechRecognition = (initialVal?: string) => {
         };
 
         recognition.onerror = (e) => {
-            console.log(e);
-            
             setError(e.message)
             setIsListening(false);
         };

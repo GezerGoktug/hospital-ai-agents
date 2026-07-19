@@ -4,6 +4,7 @@ import { getDepartmentByInputDepartmentName } from "../../../../utils";
 import { doctorRepository } from "../../../../../doctor";
 import { appointmentRepository } from "../../../../../appointments";
 import mongoose from "mongoose";
+import { fromZonedTime } from 'date-fns-tz';
 
 const appointmentSchema = z.object({
     appointmentDate: z.date(),
@@ -38,7 +39,7 @@ class AppointmentSaveDb {
 
             console.log(" db state => appointment doctor ", appointmentDoctor);
             const validatedData = appointmentSchema.parse({
-                appointmentDate: new Date(state.appointmentInfos?.appointmentData.appointmentDate as string),
+                appointmentDate: fromZonedTime(state.appointmentInfos.appointmentData.appointmentDate, 'Europe/Istanbul'),
                 appointmentData: {
                     email: state.appointmentInfos?.appointmentData.email,
                     phoneNumber: state.appointmentInfos?.appointmentData.phoneNumber,

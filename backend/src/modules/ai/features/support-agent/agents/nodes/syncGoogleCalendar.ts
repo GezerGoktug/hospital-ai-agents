@@ -4,6 +4,7 @@ import { getDepartmentByInputDepartmentName, getDepartmentEmail } from "../../..
 import { doctorRepository } from "../../../../../doctor";
 import { connectionRepository } from "../../../../../connectors";
 import { DepartmentType } from "../../../../types";
+import { addMinutes } from "date-fns/addMinutes";
 
 class SyncGoogleCalendar {
     public static async callNode(state: IGraphState) {
@@ -13,6 +14,7 @@ class SyncGoogleCalendar {
             };
         }
         const appointmentDate = state.appointmentInfos?.appointmentData.appointmentDate;
+        const sessionDuration = state.appointmentInfos?.appointmentData.sessionDuration;
         const appointmentDoctor = await doctorRepository.findById(state.appointmentInfos?.appointmentData.appointmentDoctor).select("email firstName lastName");
 
         const deparmentAccountToken = await connectionRepository.findOneByEmail(getDepartmentEmail(state.appointmentInfos?.appointmentDepartment) as DepartmentType).select("refreshToken")
@@ -26,19 +28,21 @@ class SyncGoogleCalendar {
             }
         }
 
-        
+        const eventStartTime = new Date(appointmentDate).toISOString()
+        const eventStopTime = addMinutes(appointmentDate, sessionDuration).toISOString();
+
 
         const event = {
             summary: `${getDepartmentByInputDepartmentName(state.appointmentInfos.appointmentDepartment)} Appointment`,
             location: `Metropol City Hospital ${getDepartmentByInputDepartmentName(state.appointmentInfos.appointmentDepartment)} Department`,
             description: `Appointment request for Dr. ${appointmentDoctor?.firstName} ${appointmentDoctor?.lastName} at the ${state.appointmentInfos.appointmentDepartment.toLowerCase()} department.`,
             start: {
-                dateTime: appointmentDate,
-                timeZone: 'Europe/Berlin',
+                dateTime: eventStartTime,
+                timeZone: 'Europe/Istanbul',
             },
             end: {
-                dateTime: new Date(new Date(appointmentDate as string).setMinutes(new Date(appointmentDate as string).getMinutes() + 30)).toISOString(),
-                timeZone: 'Europe/Berlin',
+                dateTime: eventStopTime,
+                timeZone: 'Europe/Istanbul',
             },
             attendees: [
                 { email: state.appointmentInfos?.appointmentData.email },
@@ -47,9 +51,9 @@ class SyncGoogleCalendar {
         };
 
         try {
-            console.log("calendar event =>",event);
+            console.log("calendar event =>", event);
             console.log(" deparmentAccountToken refreshToken =>", deparmentAccountToken.refreshToken);
-            
+
             await sendEventAtGoogleCalendar({
                 event,
                 oauth2Credentials: { refresh_token: deparmentAccountToken.refreshToken }
