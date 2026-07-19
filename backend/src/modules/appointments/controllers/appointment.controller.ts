@@ -11,7 +11,6 @@ export const getAppointmentsById = async (req: Request, res: Response) => {
         const appointments = await AppointmentService.getAppointmentById(id, queries)
         ResponseHandler.success(res, 200, appointments);
     } catch (error) {
-        console.log("Get Appointments By Id Error => ", error);
         if (error instanceof Error)
             ResponseHandler.error(res, 400, createError<string>(req, error.message));
 

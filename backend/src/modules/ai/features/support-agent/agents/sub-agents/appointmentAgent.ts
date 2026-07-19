@@ -3,48 +3,7 @@ import callGoogleGenAIModel from "../../models/llms";
 import { ChatPromptTemplate, MessagesPlaceholder } from "@langchain/core/prompts"
 import { filterMessagesForLLM, getDepartmentByInputDepartmentName, getShortestHumanMessage, makeContentString, parseAgentJSONContent } from "../../../../utils";
 import { AGENT_PROMPTS } from "../../prompts";
-import { BaseMessage, AIMessage } from "@langchain/core/messages";
 import { availableDoctorsByDepartmentTool, checkAvailabilityAppointmentTool } from "../../tools";
-
-/*
-const sanitizeMessages = (messages: BaseMessage[]): BaseMessage[] => {
-    const editedMessages: BaseMessage[] = [];
-    for (const msg of messages) {
-        if (msg._getType() === "human" || msg._getType() === "tool") {
-            editedMessages.push(msg);
-            continue;
-        }
-        if (msg._getType() === "ai") {
-            const aiMsg = msg as AIMessage;
-            if (aiMsg.tool_calls && aiMsg.tool_calls.length > 0) {
-                editedMessages.push(aiMsg);
-                continue;
-            }
-            try {
-                const parsed = parseAgentJSONContent(aiMsg);
-                if (parsed && parsed.message) {
-                    editedMessages.push(new AIMessage({ content: parsed.message }));
-                }
-            } catch (error) {
-                if (typeof aiMsg.content === "string" && aiMsg.content.trim() !== "") {
-                    editedMessages.push(aiMsg);
-                }
-            }
-        }
-    }
-    return editedMessages;
-};
-
-
-const sanitizeAppointmentInfos = (appointmentInfos: IGraphState["appointmentInfos"]) => {
-
-    const editedAppointmentInfos = { ...appointmentInfos };
-
-    delete editedAppointmentInfos?.availableDoctorOptions
-
-    return editedAppointmentInfos;
-}
-*/
 
 class AppointmentAgent {
     private static model = callGoogleGenAIModel;
@@ -86,12 +45,6 @@ class AppointmentAgent {
 
         const editedAiMessage = makeContentString(result);
         const parsedContent = parseAgentJSONContent(result);
-
-
-        console.log("appointment agent result =>", result);
-        console.log("edited ai message =>", editedAiMessage);
-        console.log("parsed agent content =>", parsedContent);
-
 
         if (!parsedContent) {
             return {

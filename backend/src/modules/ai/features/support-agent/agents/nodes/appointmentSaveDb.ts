@@ -25,8 +25,6 @@ const appointmentSchema = z.object({
 
 class AppointmentSaveDb {
     public static async callNode(state: IGraphState) {
-        console.log("save db state => ", state);
-
         try {
             if (!state.appointmentInfos) {
                 return {
@@ -37,7 +35,6 @@ class AppointmentSaveDb {
 
             const appointmentDoctor = await doctorRepository.findById(state.appointmentInfos?.appointmentData.appointmentDoctor).select("sessionDuration");
 
-            console.log(" db state => appointment doctor ", appointmentDoctor);
             const validatedData = appointmentSchema.parse({
                 appointmentDate: fromZonedTime(state.appointmentInfos.appointmentData.appointmentDate, 'Europe/Istanbul'),
                 appointmentData: {
@@ -50,8 +47,6 @@ class AppointmentSaveDb {
                 duration: Number(appointmentDoctor?.sessionDuration)
             })
 
-            console.log(" db state => validated data", validatedData);
-
             await appointmentRepository.create(validatedData)
 
             return {
@@ -63,8 +58,6 @@ class AppointmentSaveDb {
         } catch (error) {
             console.log("Error occurred when save db: ", error)
             if (error instanceof ZodError) {
-                console.log("ZOD HATASIIIIIIIIIIIIIIIIIIIIIIIII");
-
                 return {
                     appointmentInfos: {
                         ...state.appointmentInfos,

@@ -51,9 +51,6 @@ class SyncGoogleCalendar {
         };
 
         try {
-            console.log("calendar event =>", event);
-            console.log(" deparmentAccountToken refreshToken =>", deparmentAccountToken.refreshToken);
-
             await sendEventAtGoogleCalendar({
                 event,
                 oauth2Credentials: { refresh_token: deparmentAccountToken.refreshToken }
@@ -66,7 +63,13 @@ class SyncGoogleCalendar {
                 }
             }
         } catch (error) {
-            console.error('API Hatası:', error);
+            console.log('Error occurred when event create at Google Calendar:', error);
+            return {
+                appointmentInfos: {
+                    ...state.appointmentInfos,
+                    isResetAppointmentState: true,
+                }
+            }
         }
     }
 }

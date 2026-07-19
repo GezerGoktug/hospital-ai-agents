@@ -48,7 +48,6 @@ const sendEventAtGoogleCalendar = async ({ event, eventOptions, oauth2Credential
     } catch (error) {
         console.log("Google Calendar Api Error: ", error);
         throw new Error("When create event at google calendar, error occurred")
-
     }
 
 }

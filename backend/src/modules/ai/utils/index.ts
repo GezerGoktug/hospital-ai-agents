@@ -106,9 +106,6 @@ export const parseAgentJSONContent = (message: BaseMessage) => {
 
     try {
 
-        console.log(rawText);
-
-
         let cleanText = rawText.replace(/```json\s*/g, "").replace(/```\s*/g, "").trim();
 
         const firstBrace = cleanText.indexOf("{");
@@ -144,19 +141,16 @@ export function filterMessagesForLLM(messages: BaseMessage[], maxHistory: number
         if (msg._getType() === "tool") {
             const group: BaseMessage[] = [];
 
-            // 1. Peş peşe gelen tüm tool mesajlarını topla
             while (i >= 0 && messages[i]._getType() === "tool") {
                 group.unshift(messages[i]);
                 i--;
             }
 
-            // 2. Bu tool'ları tetikleyen AI mesajını (function call) al
             if (i >= 0 && messages[i]._getType() === "ai") {
                 group.unshift(messages[i]);
                 i--;
             }
 
-            // 3. Bu süreci başlatan Human mesajını al
             if (i >= 0 && messages[i]._getType() === "human") {
                 group.unshift(messages[i]);
                 i--;
@@ -168,7 +162,6 @@ export function filterMessagesForLLM(messages: BaseMessage[], maxHistory: number
             const group: BaseMessage[] = [msg];
             i--;
             
-            // AI mesajını, ona sebep olan Human mesajı ile eşleştir
             if (i >= 0 && messages[i]._getType() === "human") {
                 group.unshift(messages[i]);
                 i--;
@@ -176,14 +169,11 @@ export function filterMessagesForLLM(messages: BaseMessage[], maxHistory: number
             result.unshift(...group);
             
         } else {
-            // Sadece standart bir human veya system mesajı
             result.unshift(msg);
             i--;
         }
     }
 
-    // Çoğu LLM (özellikle Anthropic), kesilmiş bir geçmişin ortadan 
-    // AI veya Tool mesajı ile başlamasını sevmez. Başına dummy user ekliyoruz.
     if (result.length > 0 && result[0]._getType() !== "human" && result[0]._getType() !== "system") {
         result.unshift(new HumanMessage("..."));
     }

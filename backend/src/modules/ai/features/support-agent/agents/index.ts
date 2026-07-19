@@ -230,9 +230,6 @@ class HospitalSupportAgent {
         for (const msg of rawMessages) {
             const msgType = msg.constructor?.name || "unknown";
 
-            console.log("history => ", msg);
-
-
             if (msgType === "HumanMessage") {
                 formattedMessages.push({
                     type: "human",
@@ -286,13 +283,11 @@ class HospitalSupportAgent {
                 timeout: 20000
             });
         } catch (error) {
-            console.log("System error: ", error);
+            console.log("Workflow running error: ", error);
             throw new Error("Something seems to have gone wrong; please try again shortly.")
         }
 
         const lastMessage = result.messages[result.messages.length - 1];
-
-        console.log("last message =>", lastMessage);
 
         const parsedData = parseAgentJSONContent(lastMessage);
 
