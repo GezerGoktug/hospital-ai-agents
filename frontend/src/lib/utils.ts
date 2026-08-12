@@ -1,3 +1,4 @@
+import type { AppointmentProgressStateType } from "@/types";
 import { clsx, type ClassValue } from "clsx"
 import { differenceInDays, format, formatDistanceToNow } from "date-fns";
 import { enUS } from "date-fns/locale";
@@ -33,6 +34,19 @@ export const formatDecimalHourToTime = (time: number) => {
 
 export const formatClockAndMinutesTimeFormat = (date: Date) => format(date, "HH:mm");
 
+export const progressCalculator = (state: AppointmentProgressStateType) => {
+  let progress_value = 0;
+  const step = 100 / 6;
+
+  if (state.appointmentDepartment) progress_value += step;
+  if (state.appointmentData?.fullname.firstName && state.appointmentData?.fullname.lastName) progress_value += step;
+  if (state.appointmentData?.email) progress_value += step;
+  if (state.appointmentData?.phoneNumber) progress_value += step;
+  if (state.appointmentData?.appointmentDoctor) progress_value += step;
+  if (state.appointmentData?.appointmentDate) progress_value += step;
+
+  return progress_value;
+}
 
 export const triggerAutosizeTextArea = () => {
   const el = document.getElementById("chatbotInput");

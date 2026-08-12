@@ -1,3 +1,6 @@
+import type { Modify } from "./common.types"
+import type { Icon } from "@phosphor-icons/react"
+
 export type DoctorType = {
     _id: string,
     firstName: string,
@@ -58,3 +61,18 @@ export interface IChatMessage extends IAppointmentInfos {
     userIntent?: IntentType | null;
     department?: DepartmentType | null;
 }
+
+export type ExtendedAppointmentDataType = Modify<IAppointmentData, {
+    appointmentDoctor: Omit<DoctorType, "sessionDuration">;
+}>;
+
+export type AppointmentProgressStateType = Modify<IAppointmentInfos, {
+    appointmentData: ExtendedAppointmentDataType;
+}>;
+
+export type InfoRowType = {
+    icon: Icon;
+    label: string;
+    isDoctorField?: boolean;
+    value: (state: AppointmentProgressStateType) => string | Omit<DoctorType, "sessionDuration">;
+};

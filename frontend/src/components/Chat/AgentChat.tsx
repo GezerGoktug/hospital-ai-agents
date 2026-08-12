@@ -1,5 +1,5 @@
 import { ArrowCounterClockwiseIcon, ChatTeardropDotsIcon, PlusCircleIcon, SpinnerGapIcon, XCircleIcon } from '@phosphor-icons/react';
-import { Link, useLocation, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import ChatInput from '../common/ChatInput';
 import { Fragment, useEffect, useState } from 'react';
 import { GoogleGeminiIcon } from '../icons';
@@ -18,17 +18,19 @@ import { toast } from 'sonner';
 import { format } from 'date-fns';
 import AppointmentProgressPopover from './AppointmentProgressPopover';
 import ErrorBlock from './AgentChatBlocks/ErrorBlock';
+import AppointmentInformationsBlock from './AgentChatBlocks/AppointmentInformationsBlock';
 
 const AgentChat = () => {
   const queryClient = useQueryClient();
   const params = useParams();
-  const { state } = useLocation();
+  const { state, pathname } = useLocation();
   const [text, setText] = useState("");
   const [messages, setMessages] = useState<IChatMessage[]>([]);
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (state?.text) {
-      window.history.replaceState({}, document.title);
+      navigate(pathname, { replace: true, state: {} });
     }
   }, [state?.text]);
 
@@ -67,7 +69,7 @@ const AgentChat = () => {
   });
 
   useEffect(() => {
-    if (params.threadId !== undefined && state?.text.trim().length > 0 && !mutation.isPending && messages.length === 0) {
+    if (params.threadId !== undefined && state?.text?.trim().length > 0 && !mutation.isPending && messages.length === 0) {
       mutation.mutate({ query: state?.text, threadId: params.threadId });
     }
   }, [params.threadId, state?.text])
@@ -183,6 +185,10 @@ const AgentChat = () => {
                     onSelectAppointmentDate={(date) => setText(format(date, "MMMM d, yyyy, 'at' hh:mm a"))}
                     sessionDuration={msg.appointmentData?.sessionDuration ? +msg.appointmentData?.sessionDuration : 30}
                   />
+                }
+                {msg.type === "ai" &&
+                  msg.wantToField === "confirmation" &&
+                  <AppointmentInformationsBlock />
                 }
                 {msg.type === "system" && <FaqQuestionsBlock setText={setText} />}
               </Fragment>

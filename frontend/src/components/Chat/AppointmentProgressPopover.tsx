@@ -1,80 +1,13 @@
-import { AtIcon, CalendarIcon, ClipboardTextIcon, EyeIcon, HospitalIcon, InfoIcon, PhoneIcon, StethoscopeIcon, TextTIcon } from '@phosphor-icons/react';
+import { ClipboardTextIcon, EyeIcon, InfoIcon } from '@phosphor-icons/react';
 import { Popover, PopoverContent, PopoverHeader, PopoverTitle, PopoverTrigger } from '../ui/popover';
-import type { DoctorType, IAppointmentData, IAppointmentInfos } from '@/types';
-import { format } from 'date-fns';
-import { memo, type CSSProperties, type ReactNode } from 'react'; // ReactNode eklendi
+import type { AppointmentProgressStateType, DoctorType } from '@/types';
+import { memo, type CSSProperties } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useLocation, useParams } from 'react-router-dom';
-import type { IResponse, Modify } from '@/types/common.types';
+import type { IResponse } from '@/types/common.types';
 import api from '@/lib/api';
-
-type ExtendedAppointmentDataType = Modify<IAppointmentData, {
-    appointmentDoctor: Omit<DoctorType, "sessionDuration">;
-}>;
-
-type AppointmentProgressStateType = Modify<IAppointmentInfos, {
-    appointmentData: ExtendedAppointmentDataType;
-}>;
-
-type InfoRowType = {
-    icon: ReactNode;
-    label: string;
-    isDoctorField?: boolean;
-    value: (state: AppointmentProgressStateType) => string | Omit<DoctorType, "sessionDuration">;
-};
-
-const APPOINTMENT_PROGRESS_INFORMATIONS: InfoRowType[] = [
-    {
-        icon: <HospitalIcon className='size-4' />,
-        label: "Department",
-        value: (state) => state.appointmentDepartment || "Empty"
-    },
-    {
-        icon: <TextTIcon className='size-4' />,
-        label: "Full Name",
-        value: (state) =>
-            state.appointmentData?.fullname.firstName && state.appointmentData?.fullname.lastName
-                ? `${state.appointmentData.fullname.firstName} ${state.appointmentData.fullname.lastName}`
-                : "Empty"
-    },
-    {
-        icon: <AtIcon className='size-4' />,
-        label: "Email",
-        value: (state) => state.appointmentData?.email || "Empty"
-    },
-    {
-        icon: <PhoneIcon className='size-4' />,
-        label: "Phone Number",
-        value: (state) => state.appointmentData?.phoneNumber || "Empty"
-    },
-    {
-        icon: <StethoscopeIcon className='size-4' />,
-        label: "Appointment Doctor",
-        isDoctorField: true,
-        value: (state) => state.appointmentData?.appointmentDoctor || "Empty"
-    },
-    {
-        icon: <CalendarIcon className='size-4' />,
-        label: "Appointment Date",
-        value: (state) => state.appointmentData?.appointmentDate
-            ? format(new Date(state.appointmentData.appointmentDate), "dd MMMM yyyy HH:mm")
-            : "Empty"
-    }
-];
-
-const progressCalculator = (state: AppointmentProgressStateType) => {
-    let progress_value = 0;
-    const step = 100 / 6;
-
-    if (state.appointmentDepartment) progress_value += step;
-    if (state.appointmentData?.fullname.firstName && state.appointmentData?.fullname.lastName) progress_value += step;
-    if (state.appointmentData?.email) progress_value += step;
-    if (state.appointmentData?.phoneNumber) progress_value += step;
-    if (state.appointmentData?.appointmentDoctor) progress_value += step;
-    if (state.appointmentData?.appointmentDate) progress_value += step;
-
-    return progress_value;
-}
+import { APPOINTMENT_PROGRESS_INFORMATIONS } from '@/constants';
+import { progressCalculator } from '@/lib/utils';
 
 const AppointmentProgressPopover = memo(() => {
     const params = useParams();
@@ -135,11 +68,12 @@ const AppointmentProgressPopover = memo(() => {
                         {APPOINTMENT_PROGRESS_INFORMATIONS.map((row, index) => {
                             const rowValue = row.value(data.data);
                             const isDoctorObject = row.isDoctorField && typeof rowValue === "object";
+                            const Icon = row.icon;
 
                             return (
-                                <div key={"appointment_progress_info_row_" + index} className='grid grid-cols-2 gap-x-3 xs:gap-x-5 gap-y-3 px-4 py-1.5 border-b border-primary/10 text-sm'>
+                                <div key={"appointment_progress_info_row_" + index} className='grid grid-cols-2 gap-x-3 xs:gap-x-5 gap-y-3 px-4 py-2 border-b border-primary/10 text-sm'>
                                     <div className='flex items-center gap-1 font-medium'>
-                                        {row.icon}
+                                        <Icon className='size-4' />
                                         {row.label}:
                                     </div>
 

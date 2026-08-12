@@ -1,4 +1,6 @@
-import { addDays, addWeeks, startOfDay, startOfTomorrow } from "date-fns";
+import type { InfoRowType } from "@/types";
+import { AtIcon, CalendarIcon, HospitalIcon, PhoneIcon, StethoscopeIcon, TextTIcon } from "@phosphor-icons/react";
+import { addDays, addWeeks, format, startOfDay, startOfTomorrow } from "date-fns";
 
 const FAQ_QUESTIONS = [
     "Where is the Oral and Dental Health department located in the hospital?",
@@ -34,4 +36,44 @@ const CUSTOM_DATE_OPTIONS = [
     { value: "in_2_week", label: "In 2 week", generator: () => addWeeks(startOfDay(new Date()), 2) }
 ];
 
-export { FAQ_QUESTIONS, TIME_OPTION_SETTINGS, CUSTOM_DATE_OPTIONS };
+
+const APPOINTMENT_PROGRESS_INFORMATIONS: InfoRowType[] = [
+    {
+        icon: HospitalIcon,
+        label: "Department",
+        value: (state) => state.appointmentDepartment || "Empty"
+    },
+    {
+        icon: TextTIcon,
+        label: "Full Name",
+        value: (state) =>
+            state.appointmentData?.fullname.firstName && state.appointmentData?.fullname.lastName
+                ? `${state.appointmentData.fullname.firstName} ${state.appointmentData.fullname.lastName}`
+                : "Empty"
+    },
+    {
+        icon: AtIcon,
+        label: "Email",
+        value: (state) => state.appointmentData?.email || "Empty"
+    },
+    {
+        icon: PhoneIcon,
+        label: "Phone Number",
+        value: (state) => state.appointmentData?.phoneNumber || "Empty"
+    },
+    {
+        icon: StethoscopeIcon,
+        label: "Appointment Doctor",
+        isDoctorField: true,
+        value: (state) => state.appointmentData?.appointmentDoctor || "Empty"
+    },
+    {
+        icon: CalendarIcon,
+        label: "Appointment Date",
+        value: (state) => state.appointmentData?.appointmentDate
+            ? format(new Date(state.appointmentData.appointmentDate), "dd MMMM yyyy HH:mm")
+            : "Empty"
+    }
+];
+
+export { FAQ_QUESTIONS, TIME_OPTION_SETTINGS, CUSTOM_DATE_OPTIONS, APPOINTMENT_PROGRESS_INFORMATIONS };
