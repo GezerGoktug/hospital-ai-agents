@@ -1,4 +1,4 @@
-import { IGraphState } from "..";
+import { IGraphState } from "../workflow";
 import z, { ZodError } from "zod"
 import { getDepartmentByInputDepartmentName } from "../../../../utils";
 import { doctorRepository } from "../../../../../doctor";

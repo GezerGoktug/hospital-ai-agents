@@ -1,4 +1,4 @@
-import { IGraphState } from "..";
+import { IGraphState } from "../workflow";
 import callGoogleGenAIModel from "../../models/llms";
 import { ChatPromptTemplate, MessagesPlaceholder } from "@langchain/core/prompts"
 import { AGENT_PROMPTS } from "../../prompts";

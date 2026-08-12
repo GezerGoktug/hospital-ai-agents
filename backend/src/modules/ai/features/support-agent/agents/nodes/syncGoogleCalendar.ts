@@ -1,4 +1,4 @@
-import { IGraphState } from "..";
+import { IGraphState } from "../workflow";
 import { sendEventAtGoogleCalendar } from "../../../../../../shared/integrations";
 import { getDepartmentByInputDepartmentName, getDepartmentEmail } from "../../../../utils";
 import { doctorRepository } from "../../../../../doctor";
