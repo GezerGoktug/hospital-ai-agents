@@ -15,7 +15,6 @@ const revealCostForRemaining = (remaining: number) => {
 const balancePartialMarkdown = (text: string) => {
     let out = text;
 
-    // Yarım kalan link/görsel: "[Doktor](htt" gibi bir kuyruk ham basılır.
     const lastLinkStart = out.lastIndexOf("[");
     if (lastLinkStart !== -1 && !/\]\([^)]*\)/.test(out.slice(lastLinkStart))) {
         out = out.slice(0, out[lastLinkStart - 1] === "!" ? lastLinkStart - 1 : lastLinkStart);

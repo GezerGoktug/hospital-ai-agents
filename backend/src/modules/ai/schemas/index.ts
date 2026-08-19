@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import z from "zod";
 
-const DepartmentSchema = z.enum(["HR", "IT", "SALES"]);
+const DepartmentSchema = z.enum(["DENTAL","EYE"]);
 const IntentSchema = z.enum(["GENERAL_INFO", "APPOINTMENT"]);
 
 export const classifierAgentOutputSchema = z.object({
