@@ -3,25 +3,8 @@ import z, { ZodError } from "zod"
 import { getDepartmentByInputDepartmentName } from "../../../../utils";
 import { doctorRepository } from "../../../../../doctor";
 import { appointmentRepository } from "../../../../../appointments";
-import mongoose from "mongoose";
 import { fromZonedTime } from 'date-fns-tz';
-
-const appointmentSchema = z.object({
-    appointmentDate: z.date(),
-    appointmentData: z.object({
-        email: z.string().email("Invalid email"),
-        phoneNumber: z.string().regex(/^[1-9]\d{9}$/, "Phone number must be '999 999 99 99' format."),
-        fullname: z.object({
-            firstName: z.string(),
-            lastName: z.string()
-        })
-    }),
-    doctor: z.string().transform((val) => new mongoose.Types.ObjectId(val)),
-    department: z.enum(["Dental", "Eye"], {
-        error: () => ({ message: "Please a select valid department" })
-    }),
-    duration: z.number()
-})
+import { appointmentSchema } from "../../../../schemas";
 
 class AppointmentSaveDb {
     public static async callNode(state: IGraphState) {
@@ -31,7 +14,6 @@ class AppointmentSaveDb {
                     message: "When your appointment to save database, a error occurred because of didn't find any appointment info data in state.",
                 };
             }
-
 
             const appointmentDoctor = await doctorRepository.findById(state.appointmentInfos?.appointmentData.appointmentDoctor).select("sessionDuration");
 

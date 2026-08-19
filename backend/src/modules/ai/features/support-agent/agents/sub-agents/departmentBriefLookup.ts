@@ -4,10 +4,11 @@ import { ChatPromptTemplate, MessagesPlaceholder } from "@langchain/core/prompts
 import { AGENT_PROMPTS } from "../../prompts";
 import { departmentBriefLookupTool } from "../../tools";
 import { filterMessagesForLLM, getDepartmentByInputDepartmentName } from "../../../../utils";
+import { RunnableConfig } from "@langchain/core/runnables";
 
 class DepartmentBriefLookupAgent {
     private static model = callGoogleGenAIModel;
-    public static async callNode(state: IGraphState) {
+    public static async callNode(state: IGraphState, config: RunnableConfig) {
         const prompt = ChatPromptTemplate.fromMessages([
             [
                 "system",
@@ -24,7 +25,7 @@ class DepartmentBriefLookupAgent {
 
         const modelWithTools = DepartmentBriefLookupAgent.model.bindTools([departmentBriefLookupTool])
 
-        const result = await modelWithTools.invoke(formattedPrompt);
+        const result = await modelWithTools.invoke(formattedPrompt, config);
 
         return {
             messages: result.content.toString().length === 0 ? [] : [result],

@@ -19,6 +19,7 @@ import { format } from 'date-fns';
 import AppointmentProgressPopover from './AppointmentProgressPopover';
 import ErrorBlock from './AgentChatBlocks/ErrorBlock';
 import AppointmentInformationsBlock from './AgentChatBlocks/AppointmentInformationsBlock';
+import { focusChatInput, getDataWithStreamReader, scrollToEndOfChatHistory } from '@/lib/utils';
 
 const AgentChat = () => {
   const queryClient = useQueryClient();
@@ -26,6 +27,7 @@ const AgentChat = () => {
   const { state, pathname } = useLocation();
   const [text, setText] = useState("");
   const [messages, setMessages] = useState<IChatMessage[]>([]);
+  const [isStreaming, setStreaming] = useState<boolean>(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -41,9 +43,12 @@ const AgentChat = () => {
     refetchOnWindowFocus: false
   });
 
-  const mutation = useMutation<IResponse<IChatMessage & { threadId: string }>, IError, { query: string, threadId: string }>({
+  const mutation = useMutation<ReadableStream, IError, { query: string, threadId: string }>({
     mutationKey: ["send-message"],
-    mutationFn: ({ query, threadId }) => api.post("/ai/send", { threadId, query }),
+    mutationFn: ({ query, threadId }) => api.post("/ai/send", { threadId, query }, {
+      responseType: "stream",
+      adapter: "fetch"
+    }),
     onMutate({ query }) {
       setMessages(prv => [...prv, {
         type: "human",
@@ -51,28 +56,56 @@ const AgentChat = () => {
         createdAt: new Date().toISOString()
       }]);
     },
-    onSuccess(data) {
-      setMessages(prv => [...prv, data.data]);
-      setText("");
-      setTimeout(() => {
-        document.getElementById("chatbotInput")?.focus();
-      }, 10)
-      queryClient.invalidateQueries({ queryKey: ["appointment-progress"] });
+    onSuccess(streamer) {
+      getDataWithStreamReader<IChatMessage>({
+        stream: streamer,
+        onChunkToParsedData(parsedData) {
+          setMessages((prev) => {
+            const newMessages = [...prev];
+            const lastMessageIndex = newMessages.length - 1;
+
+            const currentLastMessage = newMessages[lastMessageIndex];
+
+            if (currentLastMessage?.stream_id === parsedData.stream_id && currentLastMessage.type === "ai") {
+              newMessages[lastMessageIndex] = { ...parsedData, isNewMessageAtRecent: true };
+            }
+            else if (!currentLastMessage?.stream_id) {
+              newMessages.push({ ...parsedData, isNewMessageAtRecent: true });
+            }
+            return newMessages;
+          });
+        },
+        onFinishedStream() {
+          setStreaming(false);
+          setTimeout(() => {
+            focusChatInput();
+          }, 10)
+          queryClient.invalidateQueries({ queryKey: ["appointment-progress"] });
+        },
+        onStreamStart() {
+          setStreaming(true)
+          if (text.trim().length > 0) {
+            setText("");
+          }
+        },
+      });
+
+
     },
     onError(error) {
       const errorMessage = error.response?.data.error.errorMessage;
       if (typeof errorMessage === "string") {
         toast.error("Error occurred when sending message to agent: " + errorMessage, { position: "bottom-right" })
       }
-      document.getElementById("chatbotInput")?.focus();
+      focusChatInput();
     },
   });
 
   useEffect(() => {
-    if (params.threadId !== undefined && state?.text?.trim().length > 0 && !mutation.isPending && messages.length === 0) {
+    if (params.threadId !== undefined && state?.text?.trim().length > 0 && !isStreaming && !mutation.isPending && messages.length === 0) {
       mutation.mutate({ query: state?.text, threadId: params.threadId });
     }
-  }, [params.threadId, state?.text])
+  }, [params.threadId, state?.text, isStreaming])
 
 
   useEffect(() => {
@@ -85,6 +118,7 @@ const AgentChat = () => {
             type: "system",
             message: "Hello! Welcome to the Metropol City Hospital assistant. 🏥 I can provide you with information about our specialist doctors, treatment methods, and working hours in our Eye and Dental clinics, or help you quickly schedule an appointment. How would you like me to help you? You can start by choosing one of the sample questions below:",
             createdAt: (new Date()).toISOString(),
+            isNewMessageAtRecent: true
           }
         ])
     }
@@ -92,7 +126,7 @@ const AgentChat = () => {
 
 
 
-  const handleSendMessage = () => {
+  const handleSendMessage = async () => {
     if (!params.threadId) {
       return;
     }
@@ -102,7 +136,7 @@ const AgentChat = () => {
     }
     mutation.mutate({ query: text, threadId: params.threadId });
     setTimeout(() => {
-      document.getElementById("chatMessageHistoryEnd")?.scrollIntoView({ behavior: "smooth" });
+      scrollToEndOfChatHistory();
     }, 10);
   }
 
@@ -165,30 +199,35 @@ const AgentChat = () => {
             {!isLoading && messages.map((msg, index) => (
               <Fragment key={`agent_chat_fragment_${index}`}>
                 <AgentChatMessageBlock
-                  msg={{ type: msg.type, content: msg.message, createdAt: new Date(msg.createdAt) }}
+                  msg={{ type: msg.type, content: msg.message, createdAt: new Date(msg.createdAt), isNewMessageAtRecent: msg.isNewMessageAtRecent || false }}
                 />
                 {(
                   msg.type === "ai" &&
                   msg.wantToField === "appointmentDoctor"
                 ) && <AgentChatSelectDoctorBlock
                     doctors={msg.availableDoctorOptions || []}
+                    isLoading={isStreaming}
                     onSelectDoctor={(dt) => setText(dt.firstName + " " + dt.lastName)}
                   />
                 }
                 {(
                   msg.type === "ai" &&
                   msg.wantToField === "appointmentDate" &&
-                  (typeof msg.appointmentData?.appointmentDoctor === "string" && msg.appointmentData?.appointmentDoctor.trim().length > 0) &&
-                  Number(msg.appointmentData.sessionDuration) > 0
+                  (isStreaming || (
+                    (typeof msg.appointmentData?.appointmentDoctor === "string" && msg.appointmentData?.appointmentDoctor.trim().length > 0) &&
+                    Number(msg.appointmentData.sessionDuration) > 0
+                  ))
                 ) && <AgentChatSelectAppointmentDateBlock
-                    doctorId={msg.appointmentData?.appointmentDoctor}
+                    doctorId={msg.appointmentData?.appointmentDoctor ?? ""}
+                    isLoading={isStreaming}
                     onSelectAppointmentDate={(date) => setText(format(date, "MMMM d, yyyy, 'at' hh:mm a"))}
                     sessionDuration={msg.appointmentData?.sessionDuration ? +msg.appointmentData?.sessionDuration : 30}
                   />
                 }
-                {msg.type === "ai" &&
-                  msg.wantToField === "confirmation" &&
-                  <AppointmentInformationsBlock />
+                {(msg.type === "ai" &&
+                  msg.wantToField === "confirmation"
+                ) &&
+                  <AppointmentInformationsBlock isLoading={isStreaming} />
                 }
                 {msg.type === "system" && <FaqQuestionsBlock setText={setText} />}
               </Fragment>
@@ -214,7 +253,7 @@ const AgentChat = () => {
           <div className='absolute bottom-5 left-0 right-0 px-0 md:px-4 w-full z-10'>
             <ChatInput
               id='chatbotInput'
-              isLoading={mutation.isPending}
+              isLoading={mutation.isPending || isStreaming}
               setText={setText}
               text={text}
               inputGroupClassname='ps-6 mt-0'

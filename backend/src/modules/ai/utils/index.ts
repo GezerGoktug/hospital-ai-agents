@@ -161,13 +161,13 @@ export function filterMessagesForLLM(messages: BaseMessage[], maxHistory: number
         } else if (msg._getType() === "ai") {
             const group: BaseMessage[] = [msg];
             i--;
-            
+
             if (i >= 0 && messages[i]._getType() === "human") {
                 group.unshift(messages[i]);
                 i--;
             }
             result.unshift(...group);
-            
+
         } else {
             result.unshift(msg);
             i--;
@@ -180,3 +180,36 @@ export function filterMessagesForLLM(messages: BaseMessage[], maxHistory: number
 
     return result;
 }
+
+export function findIncompleteEscapeTailLength(s: string): number {
+    const uEscapeMatch = s.match(/\\u[0-9a-fA-F]{0,3}$/);
+    if (uEscapeMatch) {
+        return uEscapeMatch[0].length;
+    }
+
+    const trailingBackslashes = s.match(/\\+$/)?.[0]?.length ?? 0;
+    if (trailingBackslashes % 2 === 1) {
+        return 1;
+    }
+
+    return 0;
+}
+
+export function stripIncompleteTrailingEscape(raw: string): string {
+    const cutLength = findIncompleteEscapeTailLength(raw);
+    if (cutLength === 0) return raw;
+    return raw.slice(0, raw.length - cutLength);
+}
+
+export function normalizeChunkContent(content: unknown): string {
+    if (typeof content === "string") return content;
+
+    if (Array.isArray(content)) {
+        return content
+            .filter((part: any) => part?.type === "text")
+            .map((part: any) => part?.text ?? "")
+            .join("");
+    }
+
+    return "";
+};

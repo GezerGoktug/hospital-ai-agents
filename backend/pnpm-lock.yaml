@@ -77,6 +77,9 @@ importers:
       hnswlib-node:
         specifier: 3.0.0
         version: 3.0.0
+      jsonrepair:
+        specifier: ^3.15.0
+        version: 3.15.0
       langchain:
         specifier: 1.2.10
         version: 1.2.10(@langchain/core@1.1.15(openai@6.34.0(ws@8.20.0)(zod@4.3.5))(ws@8.20.0))(openai@6.34.0(ws@8.20.0)(zod@4.3.5))(ws@8.20.0)(zod-to-json-schema@3.25.2(zod@4.3.5))
@@ -1216,6 +1219,10 @@ packages:
   jsonpointer@5.0.1:
     resolution: {integrity: sha512-p/nXbhSEcu3pZRdkW1OfJhpsVtW1gd4Wa1fnQc9YLiTfAjn0312eMKimbdIQzuZl9aa9xUGaRlP9T/CJE/ditQ==}
     engines: {node: '>=0.10.0'}
+
+  jsonrepair@3.15.0:
+    resolution: {integrity: sha512-wy8OTjwsJwQRnQJkKnMJJ9vcytRdBPAgIF/Hy6+s1dAj42BHMKiyL8JzEieIl3JY7idt8eyHwBWTO8mh/+mtwA==}
+    hasBin: true
 
   jsonwebtoken@9.0.3:
     resolution: {integrity: sha512-MT/xP0CrubFRNLNKvxJ2BYfy53Zkm++5bX9dtuPbqAeQpTVe0MQTFhao8+Cp//EmJp244xt6Drw/GVEGCUj40g==}
@@ -2731,6 +2738,8 @@ snapshots:
       bignumber.js: 9.3.1
 
   jsonpointer@5.0.1: {}
+
+  jsonrepair@3.15.0: {}
 
   jsonwebtoken@9.0.3:
     dependencies:

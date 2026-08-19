@@ -3,7 +3,7 @@ import { InputGroup, InputGroupAddon, InputGroupTextarea } from '../ui/input-gro
 import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip';
 import { Button } from '../ui/button';
 import { MicrophoneIcon, PaperPlaneRightIcon, SquareIcon } from '@phosphor-icons/react';
-import { cn, triggerAutosizeTextArea } from '@/lib/utils';
+import { cn, triggerAutosizeChatInputTextArea } from '@/lib/utils';
 import { useSpeechRecognition } from '@/hooks/use-speech-recognition';
 import { toast } from 'sonner';
 
@@ -61,7 +61,7 @@ const ChatInput = ({ isLoading = false, text, setText, inputGroupClassname, clas
 
             e.currentTarget.value = value.substring(0, start) + "\n" + value.substring(end);
             e.currentTarget.selectionStart = e.currentTarget.selectionEnd = start + 1;
-            triggerAutosizeTextArea();
+            triggerAutosizeChatInputTextArea();
         }
     }
 
@@ -80,7 +80,7 @@ const ChatInput = ({ isLoading = false, text, setText, inputGroupClassname, clas
     useEffect(() => {
         if (speechData !== undefined && isListening) {
             setTimeout(() => {
-                triggerAutosizeTextArea()
+                triggerAutosizeChatInputTextArea()
             }, 10)
         }
     }, [speechData, isListening]);

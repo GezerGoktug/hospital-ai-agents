@@ -13,6 +13,7 @@ export type DoctorType = {
 export type MessageType = {
     type: "ai" | "human" | "system"
     content: string,
+    isNewMessageAtRecent?: boolean
     createdAt: Date
 }
 
@@ -57,9 +58,11 @@ export interface IAppointmentInfos {
 export interface IChatMessage extends IAppointmentInfos {
     type: "human" | "ai" | "system";
     message: string;
-    createdAt: string,
+    createdAt: string;
+    stream_id?: string;
     userIntent?: IntentType | null;
     department?: DepartmentType | null;
+    isNewMessageAtRecent?: boolean
 }
 
 export type ExtendedAppointmentDataType = Modify<IAppointmentData, {

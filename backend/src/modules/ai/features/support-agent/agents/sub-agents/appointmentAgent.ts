@@ -4,10 +4,11 @@ import { ChatPromptTemplate, MessagesPlaceholder } from "@langchain/core/prompts
 import { filterMessagesForLLM, getDepartmentByInputDepartmentName, getShortestHumanMessage, makeContentString, parseAgentJSONContent } from "../../../../utils";
 import { AGENT_PROMPTS } from "../../prompts";
 import { availableDoctorsByDepartmentTool, checkAvailabilityAppointmentTool } from "../../tools";
+import { RunnableConfig } from "@langchain/core/runnables";
 
 class AppointmentAgent {
     private static model = callGoogleGenAIModel;
-    public static async callNode(state: IGraphState) {
+    public static async callNode(state: IGraphState, config: RunnableConfig) {
 
         const prompt = ChatPromptTemplate.fromMessages([
             [
@@ -35,7 +36,7 @@ class AppointmentAgent {
             checkAvailabilityAppointmentTool
         ])
 
-        const result = await modelWithTools.invoke(formattedMessages);
+        const result = await modelWithTools.invoke(formattedMessages, config);
 
         if ((result as any).tool_calls && (result as any).tool_calls.length > 0) {
             return {

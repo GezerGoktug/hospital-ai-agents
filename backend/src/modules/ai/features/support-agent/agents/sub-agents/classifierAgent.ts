@@ -3,11 +3,11 @@ import callGoogleGenAIModel from "../../models/llms";
 import { ChatPromptTemplate, MessagesPlaceholder } from "@langchain/core/prompts"
 import { AGENT_PROMPTS } from "../../prompts";
 import { filterMessagesForLLM, makeContentString, parseAgentJSONContent } from "../../../../utils";
-
+import { RunnableConfig } from "@langchain/core/runnables";
 class ClassifierAgent {
     private static model = callGoogleGenAIModel;
 
-    public static async callNode(state: IGraphState) {
+    public static async callNode(state: IGraphState, config: RunnableConfig) {
         const prompt = ChatPromptTemplate.fromMessages([
             [
                 "system",
@@ -18,7 +18,7 @@ class ClassifierAgent {
 
         const formattedPrompt = await prompt.formatMessages({ messages: filterMessagesForLLM(state.messages) })
 
-        const result = await ClassifierAgent.model.invoke(formattedPrompt);
+        const result = await ClassifierAgent.model.invoke(formattedPrompt, config);
 
         const parsedData = parseAgentJSONContent(result);
         const editedAiMessage = makeContentString(result);

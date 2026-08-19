@@ -10,8 +10,7 @@ export const sendMessageChatbot = async (req: Request, res: Response) => {
         return;
     }
     try {
-        const response = await AiService.sendMessageChatbot(query, threadId);
-        ResponseHandler.success(res, 200, response);
+        await AiService.sendMessageChatbot(query, threadId, res);
     }
     catch (error) {
         if (error instanceof Error)

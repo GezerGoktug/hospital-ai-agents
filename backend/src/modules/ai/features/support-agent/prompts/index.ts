@@ -88,9 +88,9 @@ const AGENT_PROMPTS = {
       ### RESPONSE FORMAT
 
       {{
-        "message": "string | null",
         "userIntent": "APPOINTMENT" | "GENERAL_INFO" | null,
-        "department": "DENTAL" | "EYE" | null
+        "department": "DENTAL" | "EYE" | null,
+        "message": "string | null"
       }}     
     `,
   DEPARTMENT_BRIEF_LOOKUP_AGENT: `

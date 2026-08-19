@@ -1,6 +1,6 @@
 import { FAQ_QUESTIONS } from '@/constants';
 import useMediaQuery from '@/hooks/use-media-query';
-import { cn, getRandomNumber, triggerAutosizeTextArea } from '@/lib/utils';
+import { cn, getRandomNumber, triggerAutosizeChatInputTextArea } from '@/lib/utils';
 import { ArrowCircleLeftIcon, ArrowCircleRightIcon, ArrowSquareRightIcon } from '@phosphor-icons/react';
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -72,7 +72,7 @@ const HeroAgentChat = () => {
                         onClick={() => {
                             setText(question)
                             setTimeout(() => {
-                                triggerAutosizeTextArea()
+                                triggerAutosizeChatInputTextArea()
                             }, 1)
                         }}
                         className="cursor-pointer shadow-sm flex justify-between items-center text-foreground/70 bg-linear-to-r from-foreground/4 text-xs xs:text-sm font-medium to-foreground/8 ps-5 py-1.5 rounded-xl pe-3">

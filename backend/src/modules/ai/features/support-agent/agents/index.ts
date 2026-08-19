@@ -2,8 +2,13 @@ import { MemorySaver } from "@langchain/langgraph";
 import {
     HumanMessage,
 } from "@langchain/core/messages";
-import { parseAgentJSONContent } from "../../../utils";
+import { normalizeChunkContent, parseAgentJSONContent, stripIncompleteTrailingEscape } from "../../../utils";
 import Workflow from "./workflow";
+import { AGENT_NODES } from "../../../constants";
+import { jsonrepair } from 'jsonrepair';
+import z from "zod";
+import { Response } from "express";
+import { classifierAgentOutputSchema } from "../../../schemas";
 
 class HospitalSupportAgent {
 
@@ -66,7 +71,7 @@ class HospitalSupportAgent {
     }
 
 
-    public static async callAgent(query: string, threadId: string) {
+    public static async callAgent(query: string, threadId: string, res: Response) {
         if (!this.workflow) {
             this.initializeWorkflow();
         }
@@ -75,33 +80,75 @@ class HospitalSupportAgent {
 
         const invokeInput = { messages: [new HumanMessage(query)] };
 
-        let result;
+        let mergedChunks = ""
+        res.setHeader('Content-Type', 'text/event-stream');
+        res.setHeader('Cache-Control', 'no-cache');
+        res.setHeader('Connection', 'keep-alive');
+        const messageCreatedDate = new Date().toISOString();
+        const stream_id = crypto.randomUUID();
+
         try {
-            result = await app.invoke(invokeInput, {
+            const eventStream = await app.streamEvents(invokeInput, {
                 configurable: { thread_id: threadId },
                 recursionLimit: 90,
-                timeout: 20000
+                version: "v2"
             });
+            for await (const event of eventStream) {
+                if (event.event === "on_chat_model_start") {
+                    mergedChunks = ""
+                }
+
+                if (event.event === "on_chat_model_stream") {
+                    const chunk = normalizeChunkContent(event.data.chunk?.content);
+                    const nodeName = event.metadata.langgraph_node;
+
+                    if (chunk.trim().length > 0 && Object.values(AGENT_NODES).includes(nodeName)) {
+                        mergedChunks += chunk;
+
+                        const safeForRepair = stripIncompleteTrailingEscape(mergedChunks);
+
+                        let repairedString = "";
+                        try {
+                            repairedString = jsonrepair(safeForRepair);
+                        } catch {
+                            continue;
+                        }
+
+                        const repairedObject = JSON.parse(repairedString);
+
+                        if (nodeName === AGENT_NODES.CLASSIFIER_AGENT) {
+
+                            const parseResult = classifierAgentOutputSchema.safeParse(repairedObject);
+                            if (parseResult.error && repairedObject.message) {
+                                console.log("classifier için gönderiyor ")
+                                res.write(`data: ${JSON.stringify({
+                                    type: "ai",
+                                    stream_id,
+                                    createdAt: messageCreatedDate,
+                                    ...repairedObject,
+                                    threadId
+                                })} \n\n`);
+                            }
+                        }
+                        else {
+                            res.write(`data: ${JSON.stringify({
+                                type: "ai",
+                                createdAt: messageCreatedDate,
+                                stream_id,
+                                ...repairedObject,
+                                threadId
+                            })} \n\n`);
+                        }
+                    }
+                }
+            }
         } catch (error) {
             console.log("Workflow running error: ", error);
-            throw new Error("Something seems to have gone wrong; please try again shortly.")
+            res.write(`error: [ERROR]\n\n`);
+            res.end();
         }
-
-        const lastMessage = result.messages[result.messages.length - 1];
-
-        const parsedData = parseAgentJSONContent(lastMessage);
-
-        if ((typeof parsedData === "string" && parsedData.trim().length === 0) || (typeof parsedData === "object" && !parsedData.message)) {
-            throw new Error("Currently processing your request or an error occurred. Could you please repeat that?")
-        }
-
-        return {
-            type: "ai",
-            message: parsedData.message,
-            createdAt: lastMessage.additional_kwargs?.createdAt,
-            ...result?.appointmentInfos,
-            threadId
-        }
+        res.write(`data: [DONE]\n\n`);
+        res.end();
     }
 
 

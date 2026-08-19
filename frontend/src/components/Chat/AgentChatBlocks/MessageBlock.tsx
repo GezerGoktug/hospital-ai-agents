@@ -1,10 +1,9 @@
+import { MarkdownProviderWithGenerateEffect } from "@/components/common/MarkdownProviderWithGenerateEffect";
 import { GoogleGeminiIcon } from "@/components/icons";
 import { formatMessageCreatedDate } from "@/lib/utils";
 import type { MessageType } from "@/types";
 import { CaretLeftIcon, CaretRightIcon, ClockIcon } from "@phosphor-icons/react";
 import { memo } from "react";
-import ReactMarkdown from 'react-markdown';
-import rehypeSanitize from 'rehype-sanitize';
 
 interface IAgentChatMessageBlockProps {
     isLoading?: boolean
@@ -14,7 +13,6 @@ interface IAgentChatMessageBlockProps {
         type?: "ai" | "human"
     }
 }
-
 
 const AgentChatMessageBlock = memo(({
     msg,
@@ -92,7 +90,7 @@ const AgentChatMessageBlock = memo(({
     }
 
     if (!msg) {
-        return null
+        return null;
     }
 
     return (
@@ -113,13 +111,14 @@ const AgentChatMessageBlock = memo(({
                 )}
 
                 <div className={`${msg.type !== "human"
-                    ? "shadow--primary bg-blue-50 text-foreground/70"
-                    : "shadow-lg shadow-primary/20 bg-primary text-white ms-auto"
-                    } p-3 rounded-xl text-sm md:text-base w-fit max-w-full`}
+                    ? "shadow--primary bg-blue-50 text-foreground/70 [&_span]:text-foreground/70"
+                    : "shadow-lg shadow-primary/20 bg-primary text-white [&_span]:text-white ms-auto"
+                    } p-3 rounded-xl text-sm md:text-base w-fit max-w-full min-h-12`}
                 >
-                    <ReactMarkdown rehypePlugins={[rehypeSanitize]}>
-                        {msg.content}
-                    </ReactMarkdown>
+                    <MarkdownProviderWithGenerateEffect
+                        animateText={msg.type !== "human" && msg.isNewMessageAtRecent}
+                        content={msg.content}
+                    />
                 </div>
 
                 <div className={`flex items-center ${msg.type !== "human" ? "ms-3" : "justify-end me-3"} gap-2 mt-1.5`}>
