@@ -38,14 +38,14 @@ const AgentChat = () => {
 
   const { data, isSuccess, isError, isLoading, refetch } = useQuery<IResponse<IChatMessage[]>>({
     queryKey: ["message-history", params.threadId],
-    queryFn: () => api.get(`/ai/messages/thread/${params.threadId}`),
+    queryFn: () => api.get(`/ai/support-agent/messages/thread/${params.threadId}`),
     enabled: params.threadId !== undefined && state?.text === undefined,
     refetchOnWindowFocus: false
   });
 
   const mutation = useMutation<ReadableStream, IError, { query: string, threadId: string }>({
     mutationKey: ["send-message"],
-    mutationFn: ({ query, threadId }) => api.post("/ai/send", { threadId, query }, {
+    mutationFn: ({ query, threadId }) => api.post("/ai/support-agent/ask", { threadId, query }, {
       responseType: "stream",
       adapter: "fetch"
     }),

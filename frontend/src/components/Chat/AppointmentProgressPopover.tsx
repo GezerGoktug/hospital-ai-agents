@@ -15,7 +15,7 @@ const AppointmentProgressPopover = memo(() => {
 
     const { data } = useQuery<IResponse<AppointmentProgressStateType>>({
         queryKey: ["appointment-progress", params.threadId],
-        queryFn: () => api.get(`/ai/state/thread/${params.threadId}`),
+        queryFn: () => api.get(`/ai/support-agent/state/thread/${params.threadId}`),
         enabled: params.threadId !== undefined && state?.text === undefined,
         refetchOnWindowFocus: false
     });

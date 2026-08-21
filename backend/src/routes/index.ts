@@ -1,5 +1,5 @@
 import express from "express";
-import { aiRouter } from "../modules/ai";
+import { aiRouter } from "../ai";
 import { connectorsRouter } from "../modules/connectors";
 import { appointmentRouter } from "../modules/appointments";
 
