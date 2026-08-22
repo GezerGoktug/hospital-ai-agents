@@ -1,32 +1,40 @@
-import { ArrowCounterClockwiseIcon, ChatTeardropDotsIcon, PlusCircleIcon, SpinnerGapIcon, XCircleIcon } from '@phosphor-icons/react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { ArrowCounterClockwiseIcon, ChatTeardropDotsIcon, SpinnerGapIcon, XCircleIcon } from '@phosphor-icons/react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import ChatInput from '../common/ChatInput';
 import { Fragment, useEffect, useState } from 'react';
-import { GoogleGeminiIcon } from '../icons';
 import AgentChatSelectAppointmentDateBlock from './AgentChatBlocks/SelectAppointmentDateBlock/SelectAppointmentDateBlock';
 import AgentChatSelectDoctorBlock from './AgentChatBlocks/SelectDoctorBlock';
-import AgentChatMessageBlock from './AgentChatBlocks/MessageBlock';
+import MessageBlock from './AgentChatBlocks/MessageBlock';
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import api from '@/lib/api';
 import type { IError, IResponse } from '@/types/common.types';
-import type { IChatMessage } from '@/types';
+import type { IAgentMessage, IAskQuestionToAgentVariables } from '@/types';
 import { createPortal } from "react-dom"
 import FaqQuestionsBlock from './AgentChatBlocks/FaqQuestionsBlock';
 import { Button } from '../ui/button';
-import { v4 as uuidv4 } from "uuid";
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import AppointmentProgressPopover from './AppointmentProgressPopover';
 import ErrorBlock from './AgentChatBlocks/ErrorBlock';
 import AppointmentInformationsBlock from './AgentChatBlocks/AppointmentInformationsBlock';
-import { focusChatInput, getDataWithStreamReader, scrollToEndOfChatHistory } from '@/lib/utils';
+import { focusChatInput, getDataWithStreamReader, scrollToEndOfChatHistory, triggerAutosizeChatInputTextArea } from '@/lib/utils';
+import AgentChatHeader from './AgentChatHeader';
+
+const Loading = () => (
+  <div className='fixed inset-0 bg-black/50 z-50 flex items-center justify-center'>
+    <SpinnerGapIcon className='animate-spin fill-muted/70 size-24' />
+  </div>
+)
+
+const Loader = ({ isLoading }: { isLoading: boolean }) => isLoading && createPortal(<Loading />, document.getElementById("overlay") as HTMLDivElement);
+
 
 const AgentChat = () => {
   const queryClient = useQueryClient();
   const params = useParams();
   const { state, pathname } = useLocation();
   const [text, setText] = useState("");
-  const [messages, setMessages] = useState<IChatMessage[]>([]);
+  const [messages, setMessages] = useState<IAgentMessage[]>([]);
   const [isStreaming, setStreaming] = useState<boolean>(false);
   const navigate = useNavigate();
 
@@ -36,15 +44,15 @@ const AgentChat = () => {
     }
   }, [state?.text]);
 
-  const { data, isSuccess, isError, isLoading, refetch } = useQuery<IResponse<IChatMessage[]>>({
+  const { data, isSuccess, isError, isLoading, refetch } = useQuery<IResponse<IAgentMessage[]>>({
     queryKey: ["message-history", params.threadId],
     queryFn: () => api.get(`/ai/support-agent/messages/thread/${params.threadId}`),
     enabled: params.threadId !== undefined && state?.text === undefined,
     refetchOnWindowFocus: false
   });
 
-  const mutation = useMutation<ReadableStream, IError, { query: string, threadId: string }>({
-    mutationKey: ["send-message"],
+  const mutation = useMutation<ReadableStream, IError, IAskQuestionToAgentVariables>({
+    mutationKey: ["ask-question-to-agent"],
     mutationFn: ({ query, threadId }) => api.post("/ai/support-agent/ask", { threadId, query }, {
       responseType: "stream",
       adapter: "fetch"
@@ -57,7 +65,7 @@ const AgentChat = () => {
       }]);
     },
     onSuccess(streamer) {
-      getDataWithStreamReader<IChatMessage>({
+      getDataWithStreamReader<IAgentMessage>({
         stream: streamer,
         onChunkToParsedData(parsedData) {
           setMessages((prev) => {
@@ -95,7 +103,7 @@ const AgentChat = () => {
     onError(error) {
       const errorMessage = error.response?.data.error.errorMessage;
       if (typeof errorMessage === "string") {
-        toast.error("Error occurred when sending message to agent: " + errorMessage, { position: "bottom-right" })
+        toast.error("Error occurred when asking question to agent: " + errorMessage, { position: "bottom-right" })
       }
       focusChatInput();
     },
@@ -126,7 +134,7 @@ const AgentChat = () => {
 
 
 
-  const handleSendMessage = async () => {
+  const handleAskQuestionToAiAgent = async () => {
     if (!params.threadId) {
       return;
     }
@@ -140,34 +148,13 @@ const AgentChat = () => {
     }, 10);
   }
 
+
   return (
     <div className="bg-radial-[at_50%_100%]  from-primary/15 to-white h-screen  w-screen  flex   justify-center">
-      {isLoading && createPortal(
-        <div className='fixed inset-0 bg-black/50 z-50 flex items-center justify-center'>
-          <SpinnerGapIcon className='animate-spin fill-muted/70 size-24' />
-        </div>,
-        document.getElementById("overlay") as HTMLDivElement
-      )
-      }
+      <Loader isLoading={isLoading} />
       <div className='w-[95%] md:w-[760px] lg:w-250 xl:w-270'>
         <div className='relative h-screen w-full'>
-          <header className='sticky z-40 mb-6 top-3 left-0 right-0 px-4 py-4 flex items-center justify-between shadow--primary bg-blue-50 rounded-4xl'>
-            <Link to="/support-agent">
-              <div className='flex items-center gap-2'>
-                <GoogleGeminiIcon className="bg-linear-to-br from-third/90 to-primary backdrop-blur-2xl text-white size-6 xs:size-8 p-1 xs:p-1.5 rounded-lg xs:rounded-xl" />
-                <span className='font-bold text-lg xs:text-xl bg-clip-text text-transparent bg-linear-to-r from-third/90 to-primary'>
-                  Hospital Agent
-                </span>
-              </div>
-            </Link>
-            <Link to={`/support-agent/chat/${uuidv4()}`}>
-              <div className='flex items-center gap-2 cursor-pointer'>
-                <PlusCircleIcon className='text-foreground/90' size={32} weight="fill" />
-                <span className='max-xs:hidden font-medium'>New Chat</span>
-              </div>
-            </Link>
-
-          </header>
+          <AgentChatHeader />
           {isError && (
             <div className='flex flex-col gap-1 items-center mt-16'>
               <div className='relative'>
@@ -184,70 +171,76 @@ const AgentChat = () => {
               </Button>
             </div>
           )}
-          {!isError && <main
-            id='chatMessageHistory'
-            onScroll={(e) => {
-              if (e.currentTarget.scrollTop < 5) {
-                e.currentTarget.classList.remove("masking-top")
-              }
-              else {
-                e.currentTarget.classList.add("masking-top")
-              }
-            }}
-            className='flex flex-col pt-12 pb-32 gap-4 w-full max-h-[calc(100vh-154px)] overflow-y-auto max-xs:overflow-x-hidden  -me-2 xs:-me-4 pe-2 xs:pe-4 hidden-scroll xs:custom-scroll masking-bottom'
-          >
-            {!isLoading && messages.map((msg, index) => (
-              <Fragment key={`agent_chat_fragment_${index}`}>
-                <AgentChatMessageBlock
-                  msg={{ type: msg.type, content: msg.message, createdAt: new Date(msg.createdAt), isNewMessageAtRecent: msg.isNewMessageAtRecent || false }}
-                />
-                {(
-                  msg.type === "ai" &&
-                  msg.wantToField === "appointmentDoctor"
-                ) && <AgentChatSelectDoctorBlock
-                    doctors={msg.availableDoctorOptions || []}
-                    isLoading={isStreaming}
-                    onSelectDoctor={(dt) => setText(dt.firstName + " " + dt.lastName)}
+          {
+            !isError && <main
+              id='chatMessageHistory'
+              onScroll={(e) => {
+                if (e.currentTarget.scrollTop < 5) {
+                  e.currentTarget.classList.remove("masking-top")
+                }
+                else {
+                  e.currentTarget.classList.add("masking-top")
+                }
+              }}
+              className='flex flex-col pt-12 pb-32 gap-4 w-full max-h-[calc(100vh-154px)] overflow-y-auto max-xs:overflow-x-hidden  -me-2 xs:-me-4 pe-2 xs:pe-4 hidden-scroll xs:custom-scroll masking-bottom'
+            >
+              {!isLoading && messages.map((msg, index) => (
+                <Fragment key={`agent_chat_fragment_${index}`}>
+                  <MessageBlock
+                    message={{ type: msg.type, message: msg.message, createdAt: msg.createdAt, isNewMessageAtRecent: msg.isNewMessageAtRecent || false }}
                   />
-                }
-                {(
-                  msg.type === "ai" &&
-                  msg.wantToField === "appointmentDate" &&
-                  (isStreaming || (
-                    (typeof msg.appointmentData?.appointmentDoctor === "string" && msg.appointmentData?.appointmentDoctor.trim().length > 0) &&
-                    Number(msg.appointmentData.sessionDuration) > 0
-                  ))
-                ) && <AgentChatSelectAppointmentDateBlock
-                    doctorId={msg.appointmentData?.appointmentDoctor ?? ""}
-                    isLoading={isStreaming}
-                    onSelectAppointmentDate={(date) => setText(format(date, "MMMM d, yyyy, 'at' hh:mm a"))}
-                    sessionDuration={msg.appointmentData?.sessionDuration ? +msg.appointmentData?.sessionDuration : 30}
-                  />
-                }
-                {(msg.type === "ai" &&
-                  msg.wantToField === "confirmation"
-                ) &&
-                  <AppointmentInformationsBlock isLoading={isStreaming} />
-                }
-                {msg.type === "system" && <FaqQuestionsBlock setText={setText} />}
-              </Fragment>
-            ))}
-            {(
-              mutation.isError &&
-              typeof mutation.error?.response?.data.error.errorMessage === "string"
-            ) && <ErrorBlock refetch={() => handleSendMessage()} error={mutation.error?.response?.data.error.errorMessage} />}
-            {/* Loading Message */}
-            {mutation.isPending && <AgentChatMessageBlock isLoading={true} />}
-            <div id='chatMessageHistoryEnd' />
-            {
-              isLoading && <>
-                <AgentChatMessageBlock isLoading={true} loadingMsgSkeletonConfig={{ type: "human", variant: "all_messages_loading" }} />
-                <AgentChatMessageBlock isLoading={true} loadingMsgSkeletonConfig={{ type: "ai", variant: "all_messages_loading" }} />
-                <AgentChatMessageBlock isLoading={true} loadingMsgSkeletonConfig={{ type: "human", variant: "all_messages_loading" }} />
-                <AgentChatMessageBlock isLoading={true} loadingMsgSkeletonConfig={{ type: "ai", variant: "all_messages_loading" }} />
-              </>
-            }
-          </main>
+                  {(
+                    msg.type === "ai" &&
+                    msg.wantToField === "appointmentDoctor"
+                  ) && <AgentChatSelectDoctorBlock
+                      doctors={msg.availableDoctorOptions || []}
+                      isLoading={isStreaming}
+                      onSelectDoctor={(dt) => setText(dt.firstName + " " + dt.lastName)}
+                    />
+                  }
+                  {(
+                    msg.type === "ai" &&
+                    msg.wantToField === "appointmentDate" &&
+                    (isStreaming || (
+                      (typeof msg.appointmentData?.appointmentDoctor === "string" && msg.appointmentData?.appointmentDoctor.trim().length > 0) &&
+                      Number(msg.appointmentData.sessionDuration) > 0
+                    ))
+                  ) && <AgentChatSelectAppointmentDateBlock
+                      doctorId={msg.appointmentData?.appointmentDoctor ?? ""}
+                      isLoading={isStreaming}
+                      onSelectAppointmentDate={(date) => setText(format(date, "MMMM d, yyyy, 'at' hh:mm a"))}
+                      sessionDuration={msg.appointmentData?.sessionDuration ? +msg.appointmentData?.sessionDuration : 30}
+                    />
+                  }
+                  {(msg.type === "ai" &&
+                    msg.wantToField === "confirmation"
+                  ) &&
+                    <AppointmentInformationsBlock isLoading={isStreaming} />
+                  }
+                  {msg.type === "system" && <FaqQuestionsBlock onSelectQuestion={(question) => {
+                    setText(question)
+                    setTimeout(() => {
+                      triggerAutosizeChatInputTextArea()
+                    }, 10)
+                  }} />}
+                </Fragment>
+              ))}
+              {(
+                mutation.isError &&
+                typeof mutation.error?.response?.data.error.errorMessage === "string"
+              ) && <ErrorBlock refetch={() => handleAskQuestionToAiAgent()} error={mutation.error?.response?.data.error.errorMessage} />}
+              {/* Loading Message */}
+              <MessageBlock isLoading={mutation.isPending} />
+              {
+                isLoading && <>
+                  <MessageBlock isLoading={isLoading} loadingMsgType="human" />
+                  <MessageBlock isLoading={isLoading} loadingMsgType="ai" />
+                  <MessageBlock isLoading={isLoading} loadingMsgType="human" />
+                  <MessageBlock isLoading={isLoading} loadingMsgType="ai" />
+                </>
+              }
+              <div id='chatMessageHistoryEnd' />
+            </main>
           }
           <AppointmentProgressPopover />
           <div className='absolute bottom-5 left-0 right-0 px-0 md:px-4 w-full z-10'>
@@ -257,7 +250,7 @@ const AgentChat = () => {
               setText={setText}
               text={text}
               inputGroupClassname='ps-6 mt-0'
-              onSend={() => handleSendMessage()}
+              onSend={() => handleAskQuestionToAiAgent()}
             />
           </div>
         </div>

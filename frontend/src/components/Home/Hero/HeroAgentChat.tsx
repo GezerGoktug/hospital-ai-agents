@@ -41,7 +41,7 @@ const HeroAgentChat = () => {
     return (
         <div className=" z-10 max-md:mb-6 flex-1  min-w-0 w-full my-auto transition-all   ">
             <h2 className="text-3xl line md:text-4xl  font-semibold text-third">
-                Hi, I am your <span className="font-bold bg-clip-text text-transparent bg-linear-to-r from-third/90 to-primary">Hospital Asistant</span>. <br /> How can I help you?
+                Hi, I am your <span className="font-bold bg-clip-text text-transparent bg-linear-to-r from-third/90 to-primary">Hospital Assistant</span>. <br /> How can I help you?
             </h2>
             <motion.div
                 layout

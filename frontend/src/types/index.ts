@@ -10,13 +10,6 @@ export type DoctorType = {
     sessionDuration: number,
 }
 
-export type MessageType = {
-    type: "ai" | "human" | "system"
-    content: string,
-    isNewMessageAtRecent?: boolean
-    createdAt: Date
-}
-
 // probably this will remove
 export type ScheduleAppointmentType = {
     doctor: Pick<DoctorType, "firstName" | "lastName" | "_id">
@@ -55,7 +48,12 @@ export interface IAppointmentInfos {
     appointmentData?: IAppointmentData;
 }
 
-export interface IChatMessage extends IAppointmentInfos {
+export interface IAskQuestionToAgentVariables {
+    query: string;
+    threadId: string;
+}
+
+export interface IAgentMessage extends IAppointmentInfos {
     type: "human" | "ai" | "system";
     message: string;
     createdAt: string;

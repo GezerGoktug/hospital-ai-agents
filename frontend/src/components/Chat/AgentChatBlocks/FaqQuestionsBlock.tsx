@@ -1,10 +1,10 @@
 import { FAQ_QUESTIONS } from "@/constants"
-import { getRandomNumber, triggerAutosizeChatInputTextArea } from "@/lib/utils";
+import { getRandomNumber } from "@/lib/utils";
 import { ArrowSquareRightIcon } from "@phosphor-icons/react";
-import { memo, useState, type Dispatch, type SetStateAction } from "react";
+import { memo, useState } from "react";
 import { motion } from "framer-motion";
 
-const FaqQuestionsBlock = memo(({ setText }: { setText: Dispatch<SetStateAction<string>> }) => {
+const FaqQuestionsBlock = memo(({ onSelectQuestion }: { onSelectQuestion: (question: string) => void }) => {
     const [randomQuestion] = useState(getRandomNumber(17));
     return (
         <div className="flex gap-7 mx-2">
@@ -17,12 +17,7 @@ const FaqQuestionsBlock = memo(({ setText }: { setText: Dispatch<SetStateAction<
                             transition={{ duration: 0.2, delay: 1.7 + (index * 0.2) }}
                             viewport={{ once: true }}
                             key={`faq_question_` + index}
-                            onClick={() => {
-                                setText(question)
-                                setTimeout(() => {
-                                    triggerAutosizeChatInputTextArea()
-                                }, 1)
-                            }}
+                            onClick={() => onSelectQuestion(question)}
                             className="cursor-pointer shadow-sm flex justify-between items-center text-foreground/70 bg-linear-to-r from-foreground/4 text-xs xs:text-sm font-medium to-foreground/8 ps-5 py-1.5 rounded-xl pe-3">
                             <span className="flex-1">{question}</span>
                             <ArrowSquareRightIcon size={32} />
