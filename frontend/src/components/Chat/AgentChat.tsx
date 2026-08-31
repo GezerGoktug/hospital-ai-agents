@@ -2,8 +2,8 @@ import { ArrowCounterClockwiseIcon, ChatTeardropDotsIcon, SpinnerGapIcon, XCircl
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import ChatInput from '../common/ChatInput';
 import { Fragment, useEffect, useState } from 'react';
-import AgentChatSelectAppointmentDateBlock from './AgentChatBlocks/SelectAppointmentDateBlock/SelectAppointmentDateBlock';
-import AgentChatSelectDoctorBlock from './AgentChatBlocks/SelectDoctorBlock';
+import SelectAppointmentDateBlock from './AgentChatBlocks/SelectAppointmentDateBlock/SelectAppointmentDateBlock';
+import SelectDoctorBlock from './AgentChatBlocks/SelectDoctorBlock';
 import MessageBlock from './AgentChatBlocks/MessageBlock';
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import api from '@/lib/api';
@@ -192,7 +192,7 @@ const AgentChat = () => {
                   {(
                     msg.type === "ai" &&
                     msg.wantToField === "appointmentDoctor"
-                  ) && <AgentChatSelectDoctorBlock
+                  ) && <SelectDoctorBlock
                       doctors={msg.availableDoctorOptions || []}
                       isLoading={isStreaming}
                       onSelectDoctor={(dt) => setText(dt.firstName + " " + dt.lastName)}
@@ -205,7 +205,7 @@ const AgentChat = () => {
                       (typeof msg.appointmentData?.appointmentDoctor === "string" && msg.appointmentData?.appointmentDoctor.trim().length > 0) &&
                       Number(msg.appointmentData.sessionDuration) > 0
                     ))
-                  ) && <AgentChatSelectAppointmentDateBlock
+                  ) && <SelectAppointmentDateBlock
                       doctorId={msg.appointmentData?.appointmentDoctor ?? ""}
                       isLoading={isStreaming}
                       onSelectAppointmentDate={(date) => setText(format(date, "MMMM d, yyyy, 'at' hh:mm a"))}

@@ -5,13 +5,13 @@ import { Button } from "@/components/ui/button";
 import { memo } from "react";
 import type { DoctorType } from "@/types";
 
-interface IAgentChatSelectDoctorBlockProps {
+interface ISelectDoctorBlockProps {
     doctors: DoctorType[];
     onSelectDoctor: (doctor: DoctorType) => void;
     isLoading?: boolean
 }
 
-const AgentChatSelectDoctorBlock = memo(({ doctors = [], onSelectDoctor = f => f, isLoading = false }: IAgentChatSelectDoctorBlockProps) => {
+const SelectDoctorBlock = memo(({ doctors = [], onSelectDoctor = f => f, isLoading = false }: ISelectDoctorBlockProps) => {
 
     if (isLoading) {
         return (
@@ -130,4 +130,4 @@ const AgentChatSelectDoctorBlock = memo(({ doctors = [], onSelectDoctor = f => f
     );
 });
 
-export default AgentChatSelectDoctorBlock;
+export default SelectDoctorBlock;
