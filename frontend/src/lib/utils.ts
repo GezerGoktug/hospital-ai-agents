@@ -53,59 +53,64 @@ export const triggerAutosizeChatInputTextArea = () => {
   el?.dispatchEvent(new Event("input", { bubbles: true }))
 }
 
-export const getDataWithStreamReader = async <T>({ stream, onFinishedStream, onChunkToParsedData, onStreamStart }: { stream: ReadableStream; onFinishedStream: () => void; onChunkToParsedData: (parsedData: T) => void, onStreamStart: () => void }): Promise<
-  Partial<
-    {
-      isFinishedRead: boolean,
-      error: string;
-    }>
-  | null
-  | undefined
-> => {
-  const reader = stream?.getReader();
+export const initStreamReader = async <T>({
+  streamer,
+  onStreamStart,
+  onChunkParseToData,
+  onStreamFinish,
+  onStreamError,
+}: {
+  streamer: ReadableStream;
+  onStreamStart: () => void;
+  onChunkParseToData: (parsedData: T) => void;
+  onStreamFinish: () => void;
+  onStreamError: () => void;
+}): Promise<Partial<{ isFinishedRead: boolean; error: string }> | null | undefined> => {
+  const reader = streamer?.getReader();
   const decoder = new TextDecoder("utf-8");
-  if (!reader)
-    return { error: "Reader not found" };
 
-  let isFinishedRead = false;
+  if (!reader) {
+    return { error: "Reader not found" };
+  }
 
   onStreamStart();
+
+  let isError = false;
+
   while (true) {
     const { done, value } = await reader.read();
 
     if (done) {
-      console.log("Connection closed.");
-      isFinishedRead = true;
-      onFinishedStream();
+      if (isError) {
+        onStreamError();
+      }
+      onStreamFinish();
       break;
     }
 
     const chunkString = decoder.decode(value, { stream: true });
-
     const lines = chunkString.split('\n\n');
 
     for (const line of lines) {
-      if (line.startsWith('data: ')) {
-        const dataStr = line.replace('data: ', '').trim();
+      if (line.startsWith('error: ')) {
+        isError = true;
+        break;
+      };
+      if (!line.startsWith('data: ')) continue;
 
-        if (dataStr === '[DONE]') {
-          console.log("Stream completed!");
-          break;
-        }
+      const dataStr = line.replace('data: ', '').trim();
 
-        try {
-          const parsedData = JSON.parse(dataStr);
-          console.log(parsedData);
+      if (dataStr === '[DONE]') break;
 
-          onChunkToParsedData(parsedData as T);
-        } catch (e) {
-          console.error("JSON parse Error:", e);
-        }
+      try {
+        onChunkParseToData(JSON.parse(dataStr) as T);
+      } catch (e) {
+        console.error("JSON parse error while reading agent stream:", e);
       }
     }
   }
 
-  return { isFinishedRead };
+  return { isFinishedRead: true };
 }
 
 export const scrollToEndOfChatHistory = () => document.getElementById("chatMessageHistoryEnd")?.scrollIntoView({ behavior: "smooth" }); 

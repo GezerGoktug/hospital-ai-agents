@@ -17,7 +17,7 @@ import { format } from 'date-fns';
 import AppointmentProgressPopover from './AppointmentProgressPopover';
 import ErrorBlock from './AgentChatBlocks/ErrorBlock';
 import AppointmentInformationsBlock from './AgentChatBlocks/AppointmentInformationsBlock';
-import { focusChatInput, getDataWithStreamReader, scrollToEndOfChatHistory, triggerAutosizeChatInputTextArea } from '@/lib/utils';
+import { focusChatInput, initStreamReader, scrollToEndOfChatHistory, triggerAutosizeChatInputTextArea } from '@/lib/utils';
 import AgentChatHeader from './AgentChatHeader';
 
 const Loading = () => (
@@ -65,9 +65,9 @@ const AgentChat = () => {
       }]);
     },
     onSuccess(streamer) {
-      getDataWithStreamReader<IAgentMessage>({
-        stream: streamer,
-        onChunkToParsedData(parsedData) {
+      initStreamReader<IAgentMessage>({
+        streamer,
+        onChunkParseToData(parsedData) {
           setMessages((prev) => {
             const newMessages = [...prev];
             const lastMessageIndex = newMessages.length - 1;
@@ -83,7 +83,7 @@ const AgentChat = () => {
             return newMessages;
           });
         },
-        onFinishedStream() {
+        onStreamFinish() {
           setStreaming(false);
           setTimeout(() => {
             focusChatInput();
@@ -95,6 +95,9 @@ const AgentChat = () => {
           if (text.trim().length > 0) {
             setText("");
           }
+        },
+        onStreamError() {
+          toast.error("A error occurred when response streaming from agent", { position: "bottom-right" })
         },
       });
 
