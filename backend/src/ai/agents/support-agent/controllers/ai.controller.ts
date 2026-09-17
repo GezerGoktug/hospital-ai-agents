@@ -10,7 +10,9 @@ export const askToAgent = async (req: Request, res: Response) => {
         return;
     }
     try {
-        await AiService.askToAgent(query, threadId, res);
+        const streaming = await AiService.askToAgent(query, threadId);
+
+        await ResponseHandler.streamer(res, streaming.eventStream, streaming.configs);
     }
     catch (error) {
         if (error instanceof Error)

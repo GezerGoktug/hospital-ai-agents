@@ -251,7 +251,7 @@ function flattenToolMessages(messages: BaseMessage[]): BaseMessage[] {
 }
 
 export function findIncompleteEscapeTailLength(s: string): number {
-    const uEscapeMatch = s.match(/\\u[0-9a-fA-F]{0,3}$/);
+    const uEscapeMatch = s.match(/\\u[0-9a-fA-F]{0,3}$/i);
     if (uEscapeMatch) {
         return uEscapeMatch[0].length;
     }
@@ -261,13 +261,42 @@ export function findIncompleteEscapeTailLength(s: string): number {
         return 1;
     }
 
+    if (s.endsWith("'")) {
+        return 1;
+    }
+
+    const trailingBackticks = s.match(/`+$/);
+    if (trailingBackticks) {
+        return trailingBackticks[0].length;
+    }
+
     return 0;
 }
 
-export function stripIncompleteTrailingEscape(raw: string): string {
-    const cutLength = findIncompleteEscapeTailLength(raw);
-    if (cutLength === 0) return raw;
-    return raw.slice(0, raw.length - cutLength);
+export function makeSafeForJsonRepair(raw: string): string {
+    if (!raw) return raw;
+
+    let safeStr = raw;
+
+    safeStr = safeStr.replace(/^```[a-zA-Z]*\s*/i, '');
+
+    safeStr = safeStr.replace(/\s*```$/, '');
+
+    let cutLength = findIncompleteEscapeTailLength(safeStr);
+    while (cutLength > 0 && safeStr.length > 0) {
+        safeStr = safeStr.slice(0, safeStr.length - cutLength);
+        cutLength = findIncompleteEscapeTailLength(safeStr);
+    }
+
+    return safeStr;
+}
+
+export function isJsonStream(raw: string): boolean {
+    if (!raw) return false;
+
+    const cleanStart = raw.trimStart().replace(/^```[a-zA-Z]*\s*/i, '');
+
+    return cleanStart.startsWith('{');
 }
 
 export function normalizeChunkContent(content: unknown): string {

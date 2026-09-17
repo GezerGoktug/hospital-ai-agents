@@ -1,15 +1,14 @@
-import { Response } from "express";
 import { doctorRepository } from "../../../../modules/doctor";
 import HospitalSupportAgent from "../agent";
 
 
 export class AiService {
-    public static async askToAgent(query: string, threadId: string | null, res: Response) {
+    public static async askToAgent(query: string, threadId: string | null) {
         if (!threadId) {
             throw new Error("Thread Id cannot be empty");
         }
 
-        await HospitalSupportAgent.callAgent(query, threadId, res);
+        return await HospitalSupportAgent.callAgent(query, threadId);
     }
     public static async getMessageHistory(threadId: string) {
         return await HospitalSupportAgent.getMessageHistory(threadId);
