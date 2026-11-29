@@ -1,4 +1,4 @@
-import { IGraphState } from "../workflow";
+import { GraphStateType } from "../workflow";
 import callGoogleGenAIModel from "../models/llms";
 import { ChatPromptTemplate, MessagesPlaceholder } from "@langchain/core/prompts"
 import { filterMessagesForLLM, getDepartmentByInputDepartmentName, getShortestHumanMessage, makeContentString, parseAgentJSONContent } from "../../../../shared/utils";
@@ -8,7 +8,7 @@ import { RunnableConfig } from "@langchain/core/runnables";
 
 class AppointmentAgent {
     private static model = callGoogleGenAIModel;
-    public static async callNode(state: IGraphState, config: RunnableConfig) {
+    public static async callNode(state: GraphStateType, config: RunnableConfig) {
 
         const prompt = ChatPromptTemplate.fromMessages([
             [

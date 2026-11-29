@@ -3,7 +3,7 @@ import {
     HumanMessage,
 } from "@langchain/core/messages";
 import { normalizeChunkContent, parseAgentJSONContent, makeSafeForJsonRepair, isJsonStream } from "../../../shared/utils";
-import Workflow from "./workflow";
+import workflow, { WorkflowGraph } from "./workflow";
 import { AGENT_NODES } from "../constants";
 import { jsonrepair } from 'jsonrepair';
 import { classifierAgentOutputSchema } from "../schemas";
@@ -17,12 +17,18 @@ type StreamingResponseType<T> = {
 
 class HospitalSupportAgent {
 
-    private static workflow: any = null;
     private static memorySaver = new MemorySaver();
+    private static app: ReturnType<WorkflowGraph["compile"]> | null = null;
 
-    private static initializeWorkflow() {
-        const workflow = new Workflow();
-        this.workflow = workflow.getWorkflow();
+    private static initAgentApp() {
+        const workflowInstance = workflow.buildWorkflow();
+        this.app = workflowInstance.compile({ checkpointer: this.memorySaver });
+    }
+
+    private static getAgentApp() {
+        if (!this.app)
+            this.initAgentApp();
+        return this.app!;
     }
 
     public static async getMessageHistory(threadId: string) {
@@ -65,30 +71,22 @@ class HospitalSupportAgent {
     }
 
     public static async getCurrentState(threadId: string) {
-        if (!this.workflow) {
-            this.initializeWorkflow();
-        }
-
-        const app = this.workflow.compile({ checkpointer: this.memorySaver });
-        const currentState = await app.getState({ configurable: { thread_id: threadId } });
+        const app = this.getAgentApp();
+        const currentState = await app?.getState({ configurable: { thread_id: threadId } });
 
         return { ...currentState?.values?.appointmentInfos };
     }
 
 
     public static async callAgent(query: string, threadId: string): Promise<StreamingResponseType<StreamEvent>> {
-        if (!this.workflow) {
-            this.initializeWorkflow();
-        }
-
-        const app = this.workflow.compile({ checkpointer: this.memorySaver });
+        const app = this.getAgentApp();
 
         const invokeInput = { messages: [new HumanMessage(query)] };
 
         let mergedChunks = ""
         const messageCreatedDate = new Date().toISOString();
 
-        const eventStream = await app.streamEvents(invokeInput, {
+        const eventStream = app.streamEvents(invokeInput, {
             configurable: { thread_id: threadId },
             recursionLimit: 90,
             version: "v2"

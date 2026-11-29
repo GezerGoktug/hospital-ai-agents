@@ -17,100 +17,90 @@ import DepartmentBriefLookupAgent from "./sub-agents/departmentKnowledgeLookup";
 import { DepartmentType, IntentType } from "../types";
 import { AGENT_NODES, NODES, TOOL_NODES } from "../constants";
 
-export interface IGraphState {
-    messages: BaseMessage[],
-    department?: DepartmentType,
-    userIntent?: IntentType,
-    appointmentInfos?: {
-        isAppointmentProgress: boolean,
-        isAppointmentProgressFinished: boolean,
-        appointmentDepartment: DepartmentType,
-        wantToField: string | null,
-        isResetAppointmentState: boolean,
-        isSaveDbError: boolean,
-        attempt: number,
-        validationErrors: Record<string, string | string[]>,
-        availableDoctorOptions: {
-            _id: string,
+type AppointmentInfos = {
+    isAppointmentProgress: boolean,
+    isAppointmentProgressFinished: boolean,
+    appointmentDepartment: DepartmentType,
+    wantToField: string | null,
+    isResetAppointmentState: boolean,
+    isSaveDbError: boolean,
+    attempt: number,
+    validationErrors: Record<string, string | string[]>,
+    availableDoctorOptions: {
+        _id: string,
+        firstName: string,
+        lastName: string,
+        jobTitle: string,
+        image: string,
+        sessionDuration: number,
+    }[],
+    appointmentData: {
+        fullname: {
             firstName: string,
-            lastName: string,
-            jobTitle: string,
-            image: string,
-            sessionDuration: number,
-        }[],
-        appointmentData: {
-            fullname: {
-                firstName: string,
-                lastName: string
-            },
-            email: string,
-            phoneNumber: string,
-            appointmentDate: string,
-            sessionDuration: number,
-            appointmentDoctor: string
-        }
+            lastName: string
+        },
+        email: string,
+        phoneNumber: string,
+        appointmentDate: string,
+        sessionDuration: number,
+        appointmentDoctor: string
     }
 }
 
-const initializeGraphState = () => Annotation.Root({
-    messages: Annotation<BaseMessage[]>({
-        reducer: (left: BaseMessage[], right: BaseMessage | BaseMessage[]) => {
-            const rightArr = Array.isArray(right) ? right : [right];
-
-            if (rightArr.length === 0) {
-                return left;
-            }
-
-            const editedRightArr = rightArr.map(msg => {
-                if (msg.type === "tool" || msg.type === "system") {
-                    return msg;
-                }
-                if (msg.additional_kwargs && msg.additional_kwargs.createdAt) {
-                    return msg;
-                }
-
-                msg.additional_kwargs = {
-                    ...msg.additional_kwargs,
-                    createdAt: new Date().toISOString()
-                };
-
-                return msg;
-            });
-
-
-            return left.concat(editedRightArr)
-        },
-        default: () => []
-    }),
-    appointmentInfos: Annotation<IGraphState["appointmentInfos"] | null>({
-        reducer: (_left: IGraphState["appointmentInfos"] | null, right: IGraphState["appointmentInfos"] | null) => {
-            if (right?.isResetAppointmentState) {
-                return null;
-            }
-            return right;
-        },
-        default: () => null
-    }),
-    userIntent: Annotation<IntentType>({
-        reducer: (_left: IntentType, right: IntentType) => {
-            return right;
-        },
-    }),
-    department: Annotation<DepartmentType>({
-        reducer: (_left: DepartmentType, right: DepartmentType) => {
-            return right;
-        },
-    })
-})
-
-type GraphState = (ReturnType<typeof initializeGraphState>)["State"];
-
 class Workflow {
-    private workflow: any = null;
 
-    private GraphState = initializeGraphState();
+    public buildGraphState = () => Annotation.Root({
+        messages: Annotation<BaseMessage[]>({
+            reducer: (left: BaseMessage[], right: BaseMessage | BaseMessage[]) => {
+                const rightArr = Array.isArray(right) ? right : [right];
 
-    private agentRouter(state: GraphState) {
+                if (rightArr.length === 0) {
+                    return left;
+                }
+
+                const editedRightArr = rightArr.map(msg => {
+                    if (msg.type === "tool" || msg.type === "system") {
+                        return msg;
+                    }
+                    if (msg.additional_kwargs && msg.additional_kwargs.createdAt) {
+                        return msg;
+                    }
+
+                    msg.additional_kwargs = {
+                        ...msg.additional_kwargs,
+                        createdAt: new Date().toISOString()
+                    };
+
+                    return msg;
+                });
+
+
+                return left.concat(editedRightArr)
+            },
+            default: () => []
+        }),
+        appointmentInfos: Annotation<AppointmentInfos | null>({
+            reducer: (_left: AppointmentInfos | null, right: AppointmentInfos | null) => {
+                if (right?.isResetAppointmentState) {
+                    return null;
+                }
+                return right;
+            },
+            default: () => null
+        }),
+        userIntent: Annotation<IntentType>({
+            reducer: (_left: IntentType, right: IntentType) => {
+                return right;
+            },
+        }),
+        department: Annotation<DepartmentType>({
+            reducer: (_left: DepartmentType, right: DepartmentType) => {
+                return right;
+            },
+        })
+    });
+
+    private routeToAgentByUserIntent(state: GraphStateType) {
         if (state.department) {
             if (state.userIntent === "GENERAL_INFO")
                 return AGENT_NODES.DEPARTMENT_KNOWLEDGE_LOOKUP_AGENT;
@@ -122,47 +112,46 @@ class Workflow {
         return END;
     }
 
-
-    private redirectToAppointmentAgentIsHaveProgress(state: GraphState) {
-
+    private redirectToAppointmentAgentIsHaveProgress(state: GraphStateType) {
         if (state.appointmentInfos?.isAppointmentProgress) {
             if (state.appointmentInfos.appointmentDepartment) {
-                return AGENT_NODES.APPOINTMENT_AGENT
+                return AGENT_NODES.APPOINTMENT_AGENT;
             }
         }
         return AGENT_NODES.CLASSIFIER_AGENT;
     }
 
-    private departmentBriefLookupToolShouldContinue(state: GraphState) {
+    private departmentBriefLookupToolShouldContinue(state: GraphStateType) {
         const lastMessage = state.messages[state.messages.length - 1] as AIMessage;
         const decision = lastMessage?.tool_calls?.length ? TOOL_NODES.DEPARTMENT_KNOWLEDGE_LOOKUP_TOOLS : END;
         return decision;
     }
 
-    private appointmentSaveDbShouldContinue(state: GraphState) {
+    private appointmentSaveDbShouldContinue(state: GraphStateType) {
         const decision = state.appointmentInfos?.isAppointmentProgressFinished ? NODES.APPOINTMENT_SAVE_DB : END;
         return decision;
     }
 
-    private isAppointmentSaveDbError(state: GraphState) {
+    private isAppointmentSaveDbError(state: GraphStateType) {
         const decision = state.appointmentInfos?.isSaveDbError ? AGENT_NODES.APPOINTMENT_AGENT : NODES.SYNC_GOOGLE_CALENDAR;
         return decision;
     }
 
-    private appointmentToolShouldContinue(state: GraphState) {
+    private appointmentToolShouldContinue(state: GraphStateType) {
         const lastMessage = state.messages[state.messages.length - 1] as AIMessage;
         const decision = lastMessage?.tool_calls?.length ? TOOL_NODES.APPOINTMENT_TOOLS : this.appointmentSaveDbShouldContinue(state);
         return decision;
     }
 
-    private initializeWorkflow() {
-        const departmentKnowledgeLookupToolNode = new ToolNode<GraphState>([departmentKnowledgeLookupTool]);
-        const appointmentToolNode = new ToolNode<GraphState>([
+    public buildWorkflow() {
+        const graphState = this.buildGraphState();
+        const departmentKnowledgeLookupToolNode = new ToolNode<GraphStateType>([departmentKnowledgeLookupTool]);
+        const appointmentToolNode = new ToolNode<GraphStateType>([
             availableDoctorsByDepartmentTool,
             checkAvailabilityAppointmentTool,
         ]);
-        const graphBuilder = new StateGraph(this.GraphState);
-        this.workflow = graphBuilder
+        const graphBuilder = new StateGraph(graphState);
+        const workflow = graphBuilder
             .addNode(AGENT_NODES.CLASSIFIER_AGENT, ClassifierAgent.callNode)
             .addNode(AGENT_NODES.DEPARTMENT_KNOWLEDGE_LOOKUP_AGENT, DepartmentBriefLookupAgent.callNode)
             .addNode(AGENT_NODES.APPOINTMENT_AGENT, AppointmentAgent.callNode)
@@ -173,20 +162,19 @@ class Workflow {
             .addEdge(TOOL_NODES.DEPARTMENT_KNOWLEDGE_LOOKUP_TOOLS, AGENT_NODES.DEPARTMENT_KNOWLEDGE_LOOKUP_AGENT)
             .addEdge(TOOL_NODES.APPOINTMENT_TOOLS, AGENT_NODES.APPOINTMENT_AGENT)
             .addEdge(NODES.SYNC_GOOGLE_CALENDAR, END)
-            .addConditionalEdges(AGENT_NODES.CLASSIFIER_AGENT, this.agentRouter.bind(this))
+            .addConditionalEdges(AGENT_NODES.CLASSIFIER_AGENT, this.routeToAgentByUserIntent.bind(this))
             .addConditionalEdges(AGENT_NODES.DEPARTMENT_KNOWLEDGE_LOOKUP_AGENT, this.departmentBriefLookupToolShouldContinue.bind(this))
             .addConditionalEdges(NODES.APPOINTMENT_SAVE_DB, this.isAppointmentSaveDbError.bind(this))
             .addConditionalEdges(AGENT_NODES.APPOINTMENT_AGENT, this.appointmentToolShouldContinue.bind(this))
-            .addConditionalEdges(START, this.redirectToAppointmentAgentIsHaveProgress.bind(this))
-    }
+            .addConditionalEdges(START, this.redirectToAppointmentAgentIsHaveProgress.bind(this));
 
-    public getWorkflow() {
-        if (!this.workflow) {
-            this.initializeWorkflow();
-        }
-        return this.workflow;
+        return workflow;
     }
-
 }
 
-export default Workflow;
+const workflow = new Workflow();
+
+export type GraphStateType = ReturnType<typeof workflow.buildGraphState>["State"];
+export type WorkflowGraph = ReturnType<typeof workflow.buildWorkflow>;
+
+export default workflow;

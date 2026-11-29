@@ -1,4 +1,4 @@
-import { IGraphState } from "../workflow";
+import { GraphStateType } from "../workflow";
 import { sendEventAtGoogleCalendar } from "../../../../../shared/integrations";
 import { getDepartmentByInputDepartmentName, getDepartmentEmail } from "../../../../shared/utils";
 import { doctorRepository } from "../../../../../modules/doctor";
@@ -7,7 +7,7 @@ import { DepartmentType } from "../../types";
 import { addMinutes } from "date-fns/addMinutes";
 
 class SyncGoogleCalendar {
-    public static async callNode(state: IGraphState) {
+    public static async callNode(state: GraphStateType) {
         if (!state.appointmentInfos) {
             return {
                 message: "When your appointment to save database, a error occurred because of didn't find any appointment info data in state.",

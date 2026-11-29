@@ -1,4 +1,4 @@
-import { IGraphState } from "../workflow";
+import { GraphStateType } from "../workflow";
 import { ZodError } from "zod"
 import { getDepartmentByInputDepartmentName } from "../../../../shared/utils";
 import { doctorRepository } from "../../../../../modules/doctor";
@@ -7,7 +7,7 @@ import { fromZonedTime } from 'date-fns-tz';
 import { appointmentSchema } from "../../schemas";
 
 class AppointmentSaveDb {
-    public static async callNode(state: IGraphState) {
+    public static async callNode(state: GraphStateType) {
         try {
             if (!state.appointmentInfos) {
                 return {
